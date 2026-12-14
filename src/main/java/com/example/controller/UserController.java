@@ -1,11 +1,13 @@
 package com.example.controller;
 
-import com.example.entity.Roles;
 import com.example.entity.User;
 import com.example.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/user")
@@ -18,7 +20,7 @@ public class UserController {
 
 
     @PostMapping
-    public ResponseEntity<String>createUser(@RequestBody User user){
+    public ResponseEntity<String>createUser( @Valid @RequestBody User user){
         userService.createUser(user);
 
         return ResponseEntity.status(HttpStatus.CREATED).body("User created successfully");
@@ -32,6 +34,37 @@ public class UserController {
        return ResponseEntity.ok(user);
 
     }
+
+
+
+    @GetMapping
+    public ResponseEntity<List<User>> getAllUser() {
+
+        List<User> users = userService.getAllUser();
+
+        return ResponseEntity.ok(users);
+    }
+
+
+
+    @DeleteMapping("/delete/{id}")
+    public ResponseEntity<String> deleteUser(@PathVariable long id) {
+        userService.deleteUser(id);
+
+        return ResponseEntity.status(HttpStatus.OK).body("User Deleted Successfully");
+    }
+
+
+
+    @PutMapping("/update/{id}")
+    public ResponseEntity<User>updateUser(@PathVariable long id , @RequestBody User user){
+       User updateUser =  userService.updateUser(id , user);
+
+      return ResponseEntity.ok(updateUser);
+    }
+
+
+
 
 
     @PostMapping("/{user_id}/roles/{role_id}")

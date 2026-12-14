@@ -17,7 +17,7 @@ import java.util.List;
 public class Roles {
 
     @Id
-    private Long id;
+    private long id;
 
     private String roll_name;
     private String description;
