@@ -1,5 +1,6 @@
 package com.example.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -26,7 +27,6 @@ public class User {
 
 
 
-
     @Id
     private long id;
 
@@ -39,6 +39,7 @@ public class User {
 
     @NotBlank(message = "Password is required")
     @Size(min = 6, message = "Password must contain at least 6 characters")
+
     private String password;
 
     @NotBlank(message = "Phone number is required")
@@ -59,6 +60,7 @@ public class User {
     private LocalDateTime updatedAt;
 
 
+
     @ManyToMany
     @JoinTable(
             name = "user_role_p",
@@ -66,6 +68,22 @@ public class User {
             inverseJoinColumns = @JoinColumn(name = "roles_id")
     )
     private List<Roles>roles =new ArrayList<>();
+
+
+    @OneToOne(mappedBy = "user")
+    @JsonIgnore
+    private Patients patient;
+
+
+    @OneToOne(mappedBy = "user")
+    @JsonIgnore
+    private Doctor doctor;
+
+
+
+
+
+
 
 
 

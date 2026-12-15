@@ -10,4 +10,5 @@ public class MedProjectApplication {
 		SpringApplication.run(MedProjectApplication.class, args);
 	}
 
+
 }

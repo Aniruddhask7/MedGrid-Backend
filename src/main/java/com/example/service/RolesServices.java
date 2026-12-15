@@ -11,7 +11,7 @@ import java.util.Optional;
 @Service
 public class RolesServices {
 
-    public RolesRepository rolesRepository;
+    private final RolesRepository rolesRepository;
 
     public RolesServices(RolesRepository rolesRepository) {
         this.rolesRepository = rolesRepository;

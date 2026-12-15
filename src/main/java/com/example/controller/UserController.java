@@ -55,7 +55,6 @@ public class UserController {
     }
 
 
-
     @PutMapping("/update/{id}")
     public ResponseEntity<User>updateUser(@PathVariable long id , @RequestBody User user){
        User updateUser =  userService.updateUser(id , user);
