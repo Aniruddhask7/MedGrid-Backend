@@ -1,6 +1,7 @@
 
 package com.example.controller;
 
+import com.example.dto.DoctorResponseDTO;
 import com.example.entity.Doctor;
 import com.example.service.DoctorServices;
 import jakarta.validation.Valid;
@@ -31,37 +32,36 @@ public class DoctorController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Doctor>> getAllDoctor() {
+    public ResponseEntity<List<DoctorResponseDTO>> getAllDoctor() {
 
-        List<Doctor> doctorResponse = doctorServices.getAllDoctor();
+        List<DoctorResponseDTO> doctorResponse = doctorServices.getAllDoctor();
 
         return ResponseEntity.ok(doctorResponse);
     }
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<Doctor> doctorGetById(
+    public ResponseEntity<DoctorResponseDTO> doctorGetById(
             @PathVariable Long id) {
 
-        Doctor doctorResponse = doctorServices.doctorGetById(id);
+        DoctorResponseDTO doctorResponse = doctorServices.doctorGetById(id);
 
         return ResponseEntity.ok(doctorResponse);
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<String> deleteById(
-            @PathVariable Long id) {
+    public ResponseEntity<DoctorResponseDTO> deleteById(@PathVariable Long id) {
 
-        doctorServices.deleteById(id);
+        DoctorResponseDTO doctorResponse = doctorServices.deleteById(id);
 
-        return ResponseEntity.ok("Deleted Successfully");
+        return ResponseEntity.ok(doctorResponse);
     }
 
-    @PutMapping("/put/{id}")
-    public ResponseEntity<Doctor> updateInfo(
-            @PathVariable Long id,
-            @Valid @RequestBody Doctor doctor) {
 
-        Doctor doctorResponse = doctorServices.updateInfo(id, doctor);
+
+    @PutMapping("/put/{id}")
+    public ResponseEntity<DoctorResponseDTO> updateInfo(@PathVariable Long id, @Valid @RequestBody Doctor doctor) {
+
+        DoctorResponseDTO doctorResponse = doctorServices.updateInfo(id, doctor);
 
         return ResponseEntity.ok(doctorResponse);
     }

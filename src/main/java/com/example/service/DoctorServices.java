@@ -1,7 +1,10 @@
 
 package com.example.service;
 
+import com.example.dto.DoctorMapper;
+import com.example.dto.DoctorResponseDTO;
 import com.example.entity.Doctor;
+import com.example.entity.User;
 import com.example.exception.DoctorAlreadyExistException;
 import com.example.exception.DoctorNotFoundException;
 import com.example.exception.UserNotFoundException;
@@ -11,6 +14,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class DoctorServices {
@@ -52,31 +56,42 @@ public class DoctorServices {
 
     // Get All Doctors
     @Transactional
-    public List<Doctor> getAllDoctor() {
-        return doctorRepository.findAll();
+    public List<DoctorResponseDTO> getAllDoctor() {
+
+        return doctorRepository.findAll().stream().map(DoctorMapper::toDTO).collect(Collectors.toList());
     }
+
 
     // Get Doctor By ID
     @Transactional
-    public Doctor doctorGetById(Long id) {
+    public DoctorResponseDTO doctorGetById(Long id) {
 
-        return doctorRepository.findById(id).orElseThrow(() -> new DoctorNotFoundException("Doctor Not Found With ID: " + id));
+        Doctor doctor = doctorRepository.findById(id).orElseThrow(() -> new DoctorNotFoundException("Doctor Not Found With ID: " + id));
+
+        return DoctorMapper.toDTO(doctor);
     }
+
 
     // Delete Doctor
     @Transactional
-    public Doctor deleteById(Long id) {
+    public DoctorResponseDTO deleteById(Long id) {
 
-        Doctor existingDoctor = doctorRepository.findById(id).orElseThrow(() -> new DoctorNotFoundException("Doctor Not Found With ID: " + id));
+        Doctor existingDoctor = doctorRepository.findById(id)
+                .orElseThrow(() -> new DoctorNotFoundException("Doctor Not Found With ID: " + id));
+
+        DoctorResponseDTO response = DoctorMapper.toDTO(existingDoctor);
+
+        User user = existingDoctor.getUser();
+        user.setDoctor(null);
 
         doctorRepository.delete(existingDoctor);
 
-        return existingDoctor;
+        return response;
     }
 
     // Update Doctor
     @Transactional
-    public Doctor updateInfo(Long id, Doctor doctor) {
+    public DoctorResponseDTO updateInfo(Long id, Doctor doctor) {
 
         Doctor existingDoctor = doctorRepository.findById(id).orElseThrow(() -> new DoctorNotFoundException("Doctor Not Found With ID: " + id));
 
@@ -86,6 +101,8 @@ public class DoctorServices {
         existingDoctor.setQualification(doctor.getQualification());
         existingDoctor.setSpecialization(doctor.getSpecialization());
 
-        return doctorRepository.save(existingDoctor);
+        Doctor updatedDoctor = doctorRepository.save(existingDoctor);
+
+        return DoctorMapper.toDTO(updatedDoctor);
     }
 }
