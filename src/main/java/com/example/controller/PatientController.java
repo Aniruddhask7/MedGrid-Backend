@@ -1,6 +1,7 @@
+
 package com.example.controller;
 
-
+import com.example.dto.PatientResponseDTO;
 import com.example.entity.Patients;
 import com.example.service.PatientServices;
 import jakarta.validation.Valid;
@@ -15,56 +16,54 @@ import java.util.List;
 public class PatientController {
 
     private final PatientServices patientServices;
-    public PatientController(PatientServices patientServices){
+
+    public PatientController(PatientServices patientServices) {
         this.patientServices = patientServices;
     }
 
-
-
     @PostMapping
-    public ResponseEntity<Patients>createPatient(@Valid @RequestBody Patients patients){
-    Patients patient  = patientServices.createPatient(patients);
-    return ResponseEntity.status(HttpStatus.CREATED).body(patient);
+    public ResponseEntity<PatientResponseDTO> createPatient(
+            @Valid @RequestBody Patients patients) {
 
+        PatientResponseDTO patient = patientServices.createPatient(patients);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(patient);
     }
 
     @GetMapping
-    public ResponseEntity<List<Patients>>getAllPatients(){
-      List<Patients> patient =  patientServices.getAllPatients();
+    public ResponseEntity<List<PatientResponseDTO>> getAllPatients() {
 
-      return ResponseEntity.ok(patient);
+        List<PatientResponseDTO> patient = patientServices.getAllPatients();
 
+        return ResponseEntity.ok(patient);
     }
-
 
     @GetMapping("/{id}")
-    public ResponseEntity<Patients> getPatientsById (@PathVariable long id){
-       Patients patient =  patientServices.getPatientsById(id);
+    public ResponseEntity<PatientResponseDTO> getPatientsById(
+            @PathVariable long id) {
+
+        PatientResponseDTO patient = patientServices.getPatientsById(id);
 
         return ResponseEntity.ok(patient);
-
     }
-
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<String> deletePatientById (@PathVariable long id){
-          patientServices.deletePatientById(id);
+    public ResponseEntity<PatientResponseDTO> deletePatientById(
+            @PathVariable long id) {
 
-        return ResponseEntity.ok("Patient Deleted Successfully");
-
-    }
-
-
-    @PutMapping("/update/{id}")
-    public ResponseEntity<Patients>upadetPatents(@PathVariable long id , @RequestBody Patients patients){
-       Patients patient = patientServices.updatePatentsDetails(id , patients);
+        PatientResponseDTO patient = patientServices.deletePatientById(id);
 
         return ResponseEntity.ok(patient);
-
     }
 
+    @PutMapping("/update/{id}")
+    public ResponseEntity<PatientResponseDTO> updatePatents(
+            @PathVariable long id,
+            @Valid @RequestBody Patients patients) {
 
+        PatientResponseDTO patient =
+                patientServices.updatePatentsDetails(id, patients);
 
-
-
+        return ResponseEntity.ok(patient);
+    }
 }

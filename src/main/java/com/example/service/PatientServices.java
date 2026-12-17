@@ -1,5 +1,8 @@
+
 package com.example.service;
 
+import com.example.dto.PatientMapper;
+import com.example.dto.PatientResponseDTO;
 import com.example.entity.Patients;
 import com.example.entity.User;
 import com.example.exception.PatientNotFoundException;
@@ -11,6 +14,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class PatientServices {
@@ -18,62 +22,81 @@ public class PatientServices {
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
 
-    public PatientServices(PatientRepository patientRepository , UserRepository userRepository){
+    public PatientServices(PatientRepository patientRepository,
+                           UserRepository userRepository) {
         this.patientRepository = patientRepository;
-        this.userRepository =userRepository;
-
+        this.userRepository = userRepository;
     }
 
-
     @Transactional
-    public Patients createPatient(Patients patient) {
+    public PatientResponseDTO createPatient(Patients patient) {
 
         Long userId = patient.getUser().getId();
 
-        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found with ID: " + userId));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                "User not found with ID: " + userId));
 
         if (patientRepository.countByUserId(userId) > 0) {
-            throw new patientAlredyExistException("Patient profile already exists for User ID: " + userId);
+            throw new patientAlredyExistException(
+                    "Patient profile already exists for User ID: " + userId);
         }
 
         patient.setUser(user);
 
-        return patientRepository.save(patient);
-    }
+        Patients savedPatient = patientRepository.save(patient);
 
-
-
-    @Transactional
-    public List<Patients> getAllPatients(){
-      return  patientRepository.findAll();
+        return PatientMapper.toDTO(savedPatient);
     }
 
     @Transactional
-    public Patients getPatientsById(long id){
-        return patientRepository.findById(id).orElseThrow(() -> new PatientNotFoundException("Patient not found"));
+    public List<PatientResponseDTO> getAllPatients() {
+
+        return patientRepository.findAll()
+                .stream()
+                .map(PatientMapper::toDTO)
+                .collect(Collectors.toList());
     }
 
     @Transactional
-    public Patients deletePatientById(long id){
-        Patients existingPatient = patientRepository.findById(id).orElseThrow(() -> new PatientNotFoundException("Patient not found"));
-          patientRepository.delete(existingPatient);
+    public PatientResponseDTO getPatientsById(long id) {
 
-          return existingPatient;
+        Patients patient = patientRepository.findById(id)
+                .orElseThrow(() ->
+                        new PatientNotFoundException("Patient not found"));
+
+        return PatientMapper.toDTO(patient);
     }
 
     @Transactional
-    public Patients updatePatentsDetails(long id , Patients patients){
-        Patients existingPatient = patientRepository.findById(id).orElseThrow(() -> new PatientNotFoundException("Patient not found"));
+    public PatientResponseDTO deletePatientById(long id) {
 
-         existingPatient.setAddress(patients.getAddress());
-         existingPatient.setBloodGroup(patients.getBloodGroup());
-         existingPatient.setDateOfBirth(patients.getDateOfBirth());
-         existingPatient.setGender(patients.getGender());
+        Patients existingPatient = patientRepository.findById(id)
+                .orElseThrow(() ->
+                        new PatientNotFoundException("Patient not found"));
 
-        return patientRepository.save(existingPatient);
+        PatientResponseDTO response = PatientMapper.toDTO(existingPatient);
+
+        patientRepository.delete(existingPatient);
+
+        return response;
     }
 
+    @Transactional
+    public PatientResponseDTO updatePatentsDetails(long id, Patients patients) {
 
+        Patients existingPatient = patientRepository.findById(id)
+                .orElseThrow(() ->
+                        new PatientNotFoundException("Patient not found"));
 
+        existingPatient.setAddress(patients.getAddress());
+        existingPatient.setBloodGroup(patients.getBloodGroup());
+        existingPatient.setDateOfBirth(patients.getDateOfBirth());
+        existingPatient.setGender(patients.getGender());
 
+        Patients updatedPatient = patientRepository.save(existingPatient);
+
+        return PatientMapper.toDTO(updatedPatient);
+    }
 }
