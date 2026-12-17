@@ -35,4 +35,9 @@ public class Clinics {
     @OneToMany(mappedBy = "clinic")
     private List<Departments>departments = new ArrayList<>();
 
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "clinic")
+    private  List<DoctorClinic>doctorClinics = new ArrayList<>();
+
 }

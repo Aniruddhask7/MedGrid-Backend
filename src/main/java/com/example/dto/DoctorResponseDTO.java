@@ -19,4 +19,6 @@ public class DoctorResponseDTO {
     private String licence_number;
 
     private UserResponseDTO user;
+
+    private DepartmentResponseDTO department;
 }

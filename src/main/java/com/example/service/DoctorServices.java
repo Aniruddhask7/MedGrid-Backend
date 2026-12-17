@@ -3,11 +3,14 @@ package com.example.service;
 
 import com.example.dto.DoctorMapper;
 import com.example.dto.DoctorResponseDTO;
+import com.example.entity.Departments;
 import com.example.entity.Doctor;
 import com.example.entity.User;
+import com.example.exception.DepartmentNotFoundException;
 import com.example.exception.DoctorAlreadyExistException;
 import com.example.exception.DoctorNotFoundException;
 import com.example.exception.UserNotFoundException;
+import com.example.repository.DepartmentRepository;
 import com.example.repository.DoctorRepository;
 import com.example.repository.UserRepository;
 import jakarta.transaction.Transactional;
@@ -21,13 +24,14 @@ public class DoctorServices {
 
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
+    private final DepartmentRepository departmentRepository;
 
     public DoctorServices(
-            DoctorRepository doctorRepository,
-            UserRepository userRepository) {
+            DoctorRepository doctorRepository, UserRepository userRepository , DepartmentRepository departmentRepository, DepartmentRepository departmentRepository1) {
 
         this.doctorRepository = doctorRepository;
         this.userRepository = userRepository;
+        this.departmentRepository = departmentRepository1;
     }
 
     // Create Doctor
@@ -100,6 +104,16 @@ public class DoctorServices {
         existingDoctor.setExperience(doctor.getExperience());
         existingDoctor.setQualification(doctor.getQualification());
         existingDoctor.setSpecialization(doctor.getSpecialization());
+
+        // Update Department
+        if (doctor.getDepartment() != null) {
+
+            Long departmentId = doctor.getDepartment().getId();
+
+            Departments department = departmentRepository.findById(departmentId).orElseThrow(() -> new DepartmentNotFoundException("Department Not Found With ID: " + departmentId));
+
+            existingDoctor.setDepartment(department);
+        }
 
         Doctor updatedDoctor = doctorRepository.save(existingDoctor);
 
