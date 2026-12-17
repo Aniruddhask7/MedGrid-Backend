@@ -1,12 +1,14 @@
 package com.example.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -20,7 +22,8 @@ public class Clinics {
     @Id
     private Long id;
 
-    private String clinic_name;
+    @Column(name = "clinic_name")
+    private String clinicName;
 
     private String address;
 
@@ -28,6 +31,8 @@ public class Clinics {
 
     private String phone;
 
-
+    @JsonIgnore
+    @OneToMany(mappedBy = "clinic")
+    private List<Departments>departments = new ArrayList<>();
 
 }

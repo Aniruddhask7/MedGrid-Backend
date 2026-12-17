@@ -48,7 +48,7 @@ public class ClinicServices {
 
         Clinics existingClinic = clinicRepository.findById(id).orElseThrow(() -> new RuntimeException("Clinic Not Found With ID: " + id));
 
-        existingClinic.setClinic_name(clinics.getClinic_name());
+        existingClinic.setClinicName(clinics.getClinicName());
         existingClinic.setAddress(clinics.getAddress());
         existingClinic.setCity(clinics.getCity());
         existingClinic.setPhone(clinics.getPhone());
