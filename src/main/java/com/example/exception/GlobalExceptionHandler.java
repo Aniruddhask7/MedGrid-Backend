@@ -70,5 +70,26 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }
 
+    @ExceptionHandler(DoctorNotAvailableAtClinicException.class)
+    public ResponseEntity<String>handlerDoctorNotAvaliableClinics(DoctorNotAvailableAtClinicException ex){
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+    }
 
+
+    @ExceptionHandler(AppointmentSlotConflictException.class)
+    public ResponseEntity<Map<String, Object>> handleAppointmentSlotConflict(AppointmentSlotConflictException ex) {
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", 409);
+        response.put("message", ex.getMessage());
+
+        return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+    }
+
+
+
+    @ExceptionHandler(AppointmentNotFoundException.class)
+    public ResponseEntity<String>handlerAppointmentNotFoundException(AppointmentNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+    }
 }
