@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface DoctorClinicRepository
         extends JpaRepository<DoctorClinic, Long> {
 
+    // CHECK DOCTOR REGISTRATION AT CLINIC
     @Query("""
         SELECT COUNT(dc)
         FROM DoctorClinic dc
@@ -22,6 +23,7 @@ public interface DoctorClinicRepository
             @Param("clinicId") Long clinicId
     );
 
+    // FIND DOCTOR-CLINIC REGISTRATION
     @Query("""
         SELECT dc
         FROM DoctorClinic dc
@@ -32,23 +34,4 @@ public interface DoctorClinicRepository
             @Param("doctorId") Long doctorId,
             @Param("clinicId") Long clinicId
     );
-
-    @Query(value = """
-        SELECT start_time
-        FROM doctor_clinics
-        WHERE doctor_clinic_id = :id
-        """, nativeQuery = true)
-    Object testStartTime(@Param("id") Long id);
-
-    @Query(value = """
-        SELECT
-            SYS_CONTEXT('USERENV', 'DB_NAME') || ' | ' ||
-            SYS_CONTEXT('USERENV', 'SERVICE_NAME') || ' | ' ||
-            SYS_CONTEXT('USERENV', 'INSTANCE_NAME') || ' | ' ||
-            SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') || ' | ' ||
-            SYS_CONTEXT('USERENV', 'SESSION_USER') || ' | ' ||
-            SYS_CONTEXT('USERENV', 'SERVER_HOST')
-        FROM DUAL
-        """, nativeQuery = true)
-    String checkDatabaseIdentity();
 }

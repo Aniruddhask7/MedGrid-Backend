@@ -1,6 +1,8 @@
 
 package com.example.controller;
 
+import com.example.dto.AppointmentResponseDTO;
+import com.example.dto.AppointmentUpdateRequestDTO;
 import com.example.entity.Appointment;
 import com.example.service.AppointmentServices;
 import jakarta.validation.Valid;
@@ -21,41 +23,46 @@ public class AppointmentController {
     }
 
 
+
     // Create Appointment
     @PostMapping("/post")
-    public ResponseEntity<Appointment> createAppointment(@Valid @RequestBody Appointment appointment) {
+    public ResponseEntity<AppointmentResponseDTO> createAppointment(
+            @Valid @RequestBody Appointment appointment) {
 
-        Appointment savedAppointment = appointmentServices.createAppointment(appointment);
+        AppointmentResponseDTO response =
+                appointmentServices.createAppointment(appointment);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(savedAppointment);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     // Get All Appointments
     @GetMapping("/get")
-    public ResponseEntity<List<Appointment>> getAllAppointments() {
-        List<Appointment> response = appointmentServices.getAllAppointments();
+    public ResponseEntity<List<AppointmentResponseDTO>> getAllAppointments() {
+        List<AppointmentResponseDTO> response = appointmentServices.getAllAppointments();
         return ResponseEntity.ok(response);
     }
 
     // Get Appointment By ID
     @GetMapping("/get/{id}")
-    public ResponseEntity<Appointment> getAppointmentById(@PathVariable Long id) {
-        Appointment response = appointmentServices.getAppointmentById(id);
+    public ResponseEntity<AppointmentResponseDTO> getAppointmentById(@PathVariable Long id) {
+        AppointmentResponseDTO response = appointmentServices.getAppointmentById(id);
         return ResponseEntity.ok(response);
     }
 
     // Delete Appointment
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<String> deleteAppointment(@PathVariable Long id) {
+    public ResponseEntity<Appointment> deleteAppointment(@PathVariable Long id) {
         appointmentServices.deleteAppointment(id);
-        return ResponseEntity.ok("Appointment deleted successfully");
+        return ResponseEntity.noContent().build();
     }
 
 
-    @PutMapping("/put/{id}")
-    public ResponseEntity<Appointment> updateAppointment(@PathVariable Long id, @RequestBody Appointment appointment) {
 
-        Appointment response =  appointmentServices.updateAppointment(id, appointment);
+    @PutMapping("/put/{id}")
+    public ResponseEntity<AppointmentResponseDTO> updateAppointment(@PathVariable Long id, @Valid @RequestBody AppointmentUpdateRequestDTO request) {
+
+        AppointmentResponseDTO response = appointmentServices.updateAppointment(id, request);
+
         return ResponseEntity.ok(response);
     }
 }

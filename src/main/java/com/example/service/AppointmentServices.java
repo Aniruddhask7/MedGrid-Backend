@@ -1,6 +1,9 @@
 
 package com.example.service;
 
+import com.example.dto.AppointmentMapper;
+import com.example.dto.AppointmentResponseDTO;
+import com.example.dto.AppointmentUpdateRequestDTO;
 import com.example.entity.Appointment;
 import com.example.entity.DoctorClinic;
 import com.example.exception.AppointmentNotFoundException;
@@ -24,38 +27,43 @@ public class AppointmentServices {
     private final DoctorRepository doctorRepository;
     private final ClinicRepository clinicsRepository;
     private final DoctorClinicRepository doctorClinicRepository;
+    private final AppointmentMapper appointmentMapper;
 
     public AppointmentServices(
             AppointmentRepository appointmentRepository,
             PatientRepository patientsRepository,
             DoctorRepository doctorRepository,
             ClinicRepository clinicsRepository,
-            DoctorClinicRepository doctorClinicRepository
+            DoctorClinicRepository doctorClinicRepository,
+            AppointmentMapper appointmentMapper
     ) {
         this.appointmentRepository = appointmentRepository;
         this.patientsRepository = patientsRepository;
         this.doctorRepository = doctorRepository;
         this.clinicsRepository = clinicsRepository;
         this.doctorClinicRepository = doctorClinicRepository;
+        this.appointmentMapper = appointmentMapper;
     }
 
     // CREATE APPOINTMENT
-
     @Transactional
-    public Appointment createAppointment(Appointment appointment) {
+    public AppointmentResponseDTO createAppointment(Appointment appointment) {
 
         Long patientId = appointment.getPatients().getId();
         Long doctorId = appointment.getDoctor().getId();
         Long clinicId = appointment.getClinics().getId();
 
+        // Find patient
         var patient = patientsRepository.findById(patientId)
                 .orElseThrow(() ->
                         new RuntimeException("Patient not found: " + patientId));
 
+        // Find doctor
         var doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() ->
                         new RuntimeException("Doctor not found: " + doctorId));
 
+        // Find clinic
         var clinic = clinicsRepository.findById(clinicId)
                 .orElseThrow(() ->
                         new RuntimeException("Clinic not found: " + clinicId));
@@ -70,27 +78,12 @@ public class AppointmentServices {
                                 )
                         );
 
-        // Debug working hours
-        System.out.println("===== WORKING HOURS DEBUG =====");
-        System.out.println("DoctorClinic ID: " + doctorClinic.getId());
-        System.out.println("Start Time: " + doctorClinic.getStartTime());
-        System.out.println("End Time: " + doctorClinic.getEndTime());
-        System.out.println("================================");
-
-
-        Object dbStartTime = doctorClinicRepository.testStartTime(1L);
-
-        System.out.println("===== NATIVE QUERY DEBUG =====");
-        System.out.println("Native Start Time: " + dbStartTime);
-        System.out.println("Native Java Type: " +
-                (dbStartTime == null ? "null" : dbStartTime.getClass().getName()));
-        System.out.println("==============================");
-
         // Validate working hours
         validateWorkingHours(doctorClinic);
 
         // Check doctor's available day and time
         if (!isDoctorAvailable(doctorClinic, appointment)) {
+
             throw new DoctorNotAvailableAtClinicException(
                     "Doctor is not available on "
                             + appointment.getAppointmentDate()
@@ -109,6 +102,7 @@ public class AppointmentServices {
                 ) > 0;
 
         if (slotAlreadyBooked) {
+
             throw new AppointmentSlotConflictException(
                     "Doctor " + doctorId
                             + " already has an appointment at clinic " + clinicId
@@ -117,43 +111,62 @@ public class AppointmentServices {
             );
         }
 
+        // Set relationships
         appointment.setPatients(patient);
         appointment.setDoctor(doctor);
         appointment.setClinics(clinic);
 
-        return appointmentRepository.save(appointment);
-    }
+        // Save appointment
+        Appointment savedAppointment =
+                appointmentRepository.save(appointment);
 
+        // Convert entity into DTO
+        return appointmentMapper.toDTO(savedAppointment);
+    }
 
     // GET ALL APPOINTMENTS
     @Transactional(readOnly = true)
-    public List<Appointment> getAllAppointments() {
-        return appointmentRepository.findAll();
+    public List<AppointmentResponseDTO> getAllAppointments() {
+
+        return appointmentRepository.findAll()
+                .stream()
+                .map(appointmentMapper::toDTO)
+                .toList();
     }
 
     // GET APPOINTMENT BY ID
     @Transactional(readOnly = true)
-    public Appointment getAppointmentById(Long id) {
+    public AppointmentResponseDTO getAppointmentById(Long id) {
 
-        return appointmentRepository.findById(id)
-                .orElseThrow(() ->
-                        new AppointmentNotFoundException(
-                                "Appointment not found with ID: " + id
-                        ));
+        Appointment appointment =
+                appointmentRepository.findById(id)
+                        .orElseThrow(() ->
+                                new AppointmentNotFoundException(
+                                        "Appointment not found with ID: " + id
+                                ));
+
+        return appointmentMapper.toDTO(appointment);
     }
 
     // DELETE APPOINTMENT
     @Transactional
     public void deleteAppointment(Long id) {
 
-        Appointment appointment = getAppointmentById(id);
+        Appointment appointment =
+                appointmentRepository.findById(id)
+                        .orElseThrow(() ->
+                                new AppointmentNotFoundException(
+                                        "Appointment not found with ID: " + id
+                                ));
 
         appointmentRepository.delete(appointment);
     }
 
     // UPDATE APPOINTMENT
     @Transactional
-    public Appointment updateAppointment(Long id, Appointment appointment) {
+    public AppointmentResponseDTO updateAppointment(
+            Long id,
+            AppointmentUpdateRequestDTO request) {
 
         Appointment existingAppointment =
                 appointmentRepository.findById(id)
@@ -165,69 +178,66 @@ public class AppointmentServices {
         Long doctorId = existingAppointment.getDoctor().getId();
         Long clinicId = existingAppointment.getClinics().getId();
 
-        // Check availability only when appointment is not cancelled
-        if (appointment.getStatus()
-                != Appointment.AppointmentStatus.CANCELLED) {
+        if (request.getStatus() != Appointment.AppointmentStatus.CANCELLED) {
 
             DoctorClinic doctorClinic =
                     doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
                             .orElseThrow(() ->
                                     new DoctorNotAvailableAtClinicException(
                                             "Doctor is not registered at this clinic"
-                                    )
-                            );
+                                    ));
 
             validateWorkingHours(doctorClinic);
 
-            if (!isDoctorAvailable(doctorClinic, appointment)) {
+            // Check date and time availability
+            Appointment availabilityCheck = new Appointment();
+            availabilityCheck.setAppointmentDate(request.getAppointmentDate());
+            availabilityCheck.setAppointmentTime(request.getAppointmentTime());
+
+            if (!isDoctorAvailable(doctorClinic, availabilityCheck)) {
                 throw new DoctorNotAvailableAtClinicException(
                         "Doctor is not available on "
-                                + appointment.getAppointmentDate()
+                                + request.getAppointmentDate()
                                 + " at "
-                                + appointment.getAppointmentTime()
+                                + request.getAppointmentTime()
                 );
             }
 
-            // Check duplicate slot excluding current appointment
+            // Check duplicate slot
             boolean slotAlreadyBooked =
                     appointmentRepository.countExistingSlotForUpdate(
                             id,
                             doctorId,
                             clinicId,
-                            appointment.getAppointmentDate(),
-                            appointment.getAppointmentTime()
+                            request.getAppointmentDate(),
+                            request.getAppointmentTime()
                     ) > 0;
 
             if (slotAlreadyBooked) {
                 throw new AppointmentSlotConflictException(
                         "Doctor " + doctorId
                                 + " already has an appointment at clinic " + clinicId
-                                + " on " + appointment.getAppointmentDate()
-                                + " at " + appointment.getAppointmentTime()
+                                + " on " + request.getAppointmentDate()
+                                + " at " + request.getAppointmentTime()
                 );
             }
         }
 
-        existingAppointment.setAppointmentDate(
-                appointment.getAppointmentDate());
+        existingAppointment.setAppointmentDate(request.getAppointmentDate());
+        existingAppointment.setAppointmentTime(request.getAppointmentTime());
+        existingAppointment.setStatus(request.getStatus());
+        existingAppointment.setReason(request.getReason());
 
-        existingAppointment.setAppointmentTime(
-                appointment.getAppointmentTime());
+        Appointment updatedAppointment =
+                appointmentRepository.save(existingAppointment);
 
-        existingAppointment.setStatus(
-                appointment.getStatus());
-
-        existingAppointment.setReason(
-                appointment.getReason());
-
-        return appointmentRepository.save(existingAppointment);
+        return appointmentMapper.toDTO(updatedAppointment);
     }
 
     // VALIDATE WORKING HOURS
     private void validateWorkingHours(DoctorClinic doctorClinic) {
 
-        if (doctorClinic.getStartTime() == null
-                || doctorClinic.getEndTime() == null) {
+        if (doctorClinic.getStartTime() == null || doctorClinic.getEndTime() == null) {
 
             throw new DoctorNotAvailableAtClinicException(
                     "Doctor working hours are not configured at this clinic"
@@ -236,37 +246,24 @@ public class AppointmentServices {
     }
 
     // CHECK DOCTOR AVAILABILITY
-    private boolean isDoctorAvailable(
-            DoctorClinic doctorClinic,
-            Appointment appointment) {
+    private boolean isDoctorAvailable(DoctorClinic doctorClinic, Appointment appointment) {
 
-        // Convert Oracle TIMESTAMP (LocalDateTime) to LocalTime
-        LocalTime startTime =
-                doctorClinic.getStartTime().toLocalTime();
+        LocalTime startTime = doctorClinic.getStartTime().toLocalTime();
 
-        LocalTime endTime =
-                doctorClinic.getEndTime().toLocalTime();
+        LocalTime endTime = doctorClinic.getEndTime().toLocalTime();
 
-        LocalTime appointmentTime =
-                appointment.getAppointmentTime();
+        LocalTime appointmentTime = appointment.getAppointmentTime();
 
-        // Check working hours (end time is exclusive)
-        if (appointmentTime.isBefore(startTime)
-                || !appointmentTime.isBefore(endTime)) {
-
+        // End time is exclusive
+        if (appointmentTime.isBefore(startTime) || !appointmentTime.isBefore(endTime)) {
             return false;
         }
 
         // Check available days
-        DayOfWeek day =
-                appointment.getAppointmentDate().getDayOfWeek();
+        DayOfWeek day = appointment.getAppointmentDate().getDayOfWeek();
 
         Set<DayOfWeek> availableDays = Set.of(
-                DayOfWeek.MONDAY,
-                DayOfWeek.TUESDAY,
-                DayOfWeek.WEDNESDAY,
-                DayOfWeek.THURSDAY,
-                DayOfWeek.FRIDAY
+                DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY
         );
 
         return availableDays.contains(day);
