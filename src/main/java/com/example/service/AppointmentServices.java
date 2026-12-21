@@ -54,29 +54,18 @@ public class AppointmentServices {
         Long clinicId = appointment.getClinics().getId();
 
         // Find patient
-        var patient = patientsRepository.findById(patientId)
-                .orElseThrow(() ->
-                        new RuntimeException("Patient not found: " + patientId));
+        var patient = patientsRepository.findById(patientId).orElseThrow(() -> new RuntimeException("Patient not found: " + patientId));
 
         // Find doctor
-        var doctor = doctorRepository.findById(doctorId)
-                .orElseThrow(() ->
-                        new RuntimeException("Doctor not found: " + doctorId));
+        var doctor = doctorRepository.findById(doctorId).orElseThrow(() -> new RuntimeException("Doctor not found: " + doctorId));
 
         // Find clinic
-        var clinic = clinicsRepository.findById(clinicId)
-                .orElseThrow(() ->
-                        new RuntimeException("Clinic not found: " + clinicId));
+        var clinic = clinicsRepository.findById(clinicId).orElseThrow(() -> new RuntimeException("Clinic not found: " + clinicId));
 
         // Find doctor-clinic registration
         DoctorClinic doctorClinic =
-                doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
-                        .orElseThrow(() ->
-                                new DoctorNotAvailableAtClinicException(
-                                        "Doctor " + doctorId
-                                                + " is not registered at clinic " + clinicId
-                                )
-                        );
+                doctorClinicRepository.findDoctorClinic(doctorId, clinicId).orElseThrow(() ->
+                                new DoctorNotAvailableAtClinicException("Doctor " + doctorId + " is not registered at clinic " + clinicId));
 
         // Validate working hours
         validateWorkingHours(doctorClinic);
@@ -85,30 +74,18 @@ public class AppointmentServices {
         if (!isDoctorAvailable(doctorClinic, appointment)) {
 
             throw new DoctorNotAvailableAtClinicException(
-                    "Doctor is not available on "
-                            + appointment.getAppointmentDate()
-                            + " at "
-                            + appointment.getAppointmentTime()
-            );
+                    "Doctor is not available on " + appointment.getAppointmentDate() + " at " + appointment.getAppointmentTime());
         }
 
         // Check duplicate appointment slot
         boolean slotAlreadyBooked =
                 appointmentRepository.countExistingSlot(
-                        doctorId,
-                        clinicId,
-                        appointment.getAppointmentDate(),
-                        appointment.getAppointmentTime()
-                ) > 0;
+                        doctorId, clinicId, appointment.getAppointmentDate(), appointment.getAppointmentTime()) > 0;
 
         if (slotAlreadyBooked) {
 
             throw new AppointmentSlotConflictException(
-                    "Doctor " + doctorId
-                            + " already has an appointment at clinic " + clinicId
-                            + " on " + appointment.getAppointmentDate()
-                            + " at " + appointment.getAppointmentTime()
-            );
+                    "Doctor " + doctorId + " already has an appointment at clinic " + clinicId + " on " + appointment.getAppointmentDate() + " at " + appointment.getAppointmentTime());
         }
 
         // Set relationships
@@ -117,8 +94,7 @@ public class AppointmentServices {
         appointment.setClinics(clinic);
 
         // Save appointment
-        Appointment savedAppointment =
-                appointmentRepository.save(appointment);
+        Appointment savedAppointment = appointmentRepository.save(appointment);
 
         // Convert entity into DTO
         return appointmentMapper.toDTO(savedAppointment);
@@ -134,16 +110,44 @@ public class AppointmentServices {
                 .toList();
     }
 
+
+
+
+    // GET APPOINTMENTS BY PATIENT ID
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> getAppointmentsByPatientId(Long patientId) {
+
+        return appointmentRepository.findAppointmentsByPatientId(patientId)
+                .stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
+    //Get Appointment By Doctor Id
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> getAppointmentsByDoctorId(Long patientId) {
+
+        return appointmentRepository.findAppointmentsByDoctorId(patientId)
+                .stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
+    // GET APPOINTMENTS BY STATUS
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> getAppointmentsByStatus(
+            Appointment.AppointmentStatus status) {
+
+        return appointmentRepository.findByStatus(status).stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
+
     // GET APPOINTMENT BY ID
     @Transactional(readOnly = true)
     public AppointmentResponseDTO getAppointmentById(Long id) {
 
         Appointment appointment =
                 appointmentRepository.findById(id)
-                        .orElseThrow(() ->
-                                new AppointmentNotFoundException(
-                                        "Appointment not found with ID: " + id
-                                ));
+                        .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
 
         return appointmentMapper.toDTO(appointment);
     }
@@ -154,38 +158,25 @@ public class AppointmentServices {
 
         Appointment appointment =
                 appointmentRepository.findById(id)
-                        .orElseThrow(() ->
-                                new AppointmentNotFoundException(
-                                        "Appointment not found with ID: " + id
-                                ));
+                        .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
 
         appointmentRepository.delete(appointment);
     }
 
     // UPDATE APPOINTMENT
     @Transactional
-    public AppointmentResponseDTO updateAppointment(
-            Long id,
-            AppointmentUpdateRequestDTO request) {
+    public AppointmentResponseDTO updateAppointment(Long id, AppointmentUpdateRequestDTO request) {
 
-        Appointment existingAppointment =
-                appointmentRepository.findById(id)
-                        .orElseThrow(() ->
-                                new AppointmentNotFoundException(
-                                        "Appointment not found with ID: " + id
-                                ));
+        Appointment existingAppointment = appointmentRepository.findById(id)
+                        .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
 
         Long doctorId = existingAppointment.getDoctor().getId();
         Long clinicId = existingAppointment.getClinics().getId();
 
         if (request.getStatus() != Appointment.AppointmentStatus.CANCELLED) {
 
-            DoctorClinic doctorClinic =
-                    doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
-                            .orElseThrow(() ->
-                                    new DoctorNotAvailableAtClinicException(
-                                            "Doctor is not registered at this clinic"
-                                    ));
+            DoctorClinic doctorClinic = doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
+                            .orElseThrow(() -> new DoctorNotAvailableAtClinicException("Doctor is not registered at this clinic"));
 
             validateWorkingHours(doctorClinic);
 
@@ -195,31 +186,17 @@ public class AppointmentServices {
             availabilityCheck.setAppointmentTime(request.getAppointmentTime());
 
             if (!isDoctorAvailable(doctorClinic, availabilityCheck)) {
-                throw new DoctorNotAvailableAtClinicException(
-                        "Doctor is not available on "
-                                + request.getAppointmentDate()
-                                + " at "
-                                + request.getAppointmentTime()
-                );
+                throw new DoctorNotAvailableAtClinicException("Doctor is not available on " + request.getAppointmentDate() + " at " + request.getAppointmentTime());
             }
 
             // Check duplicate slot
             boolean slotAlreadyBooked =
                     appointmentRepository.countExistingSlotForUpdate(
-                            id,
-                            doctorId,
-                            clinicId,
-                            request.getAppointmentDate(),
-                            request.getAppointmentTime()
-                    ) > 0;
+                            id, doctorId, clinicId, request.getAppointmentDate(), request.getAppointmentTime()) > 0;
 
             if (slotAlreadyBooked) {
                 throw new AppointmentSlotConflictException(
-                        "Doctor " + doctorId
-                                + " already has an appointment at clinic " + clinicId
-                                + " on " + request.getAppointmentDate()
-                                + " at " + request.getAppointmentTime()
-                );
+                        "Doctor " + doctorId + " already has an appointment at clinic " + clinicId + " on " + request.getAppointmentDate() + " at " + request.getAppointmentTime());
             }
         }
 
@@ -228,20 +205,45 @@ public class AppointmentServices {
         existingAppointment.setStatus(request.getStatus());
         existingAppointment.setReason(request.getReason());
 
-        Appointment updatedAppointment =
-                appointmentRepository.save(existingAppointment);
+        Appointment updatedAppointment = appointmentRepository.save(existingAppointment);
 
         return appointmentMapper.toDTO(updatedAppointment);
     }
+
+
+
+
+    // CANCEL APPOINTMENT
+    @Transactional
+    public AppointmentResponseDTO cancelAppointment(Long id) {
+
+        Appointment appointment =
+                appointmentRepository.findById(id)
+                        .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
+
+        if (appointment.getStatus() == Appointment.AppointmentStatus.CANCELLED) {
+            throw new IllegalStateException("Appointment is already cancelled");
+        }
+
+        if (appointment.getStatus() == Appointment.AppointmentStatus.COMPLETED) {
+            throw new IllegalStateException("Completed appointment cannot be cancelled");
+        }
+
+        appointment.setStatus(Appointment.AppointmentStatus.CANCELLED);
+
+        Appointment cancelledAppointment = appointmentRepository.save(appointment);
+
+        return appointmentMapper.toDTO(cancelledAppointment);
+    }
+
+
 
     // VALIDATE WORKING HOURS
     private void validateWorkingHours(DoctorClinic doctorClinic) {
 
         if (doctorClinic.getStartTime() == null || doctorClinic.getEndTime() == null) {
 
-            throw new DoctorNotAvailableAtClinicException(
-                    "Doctor working hours are not configured at this clinic"
-            );
+            throw new DoctorNotAvailableAtClinicException("Doctor working hours are not configured at this clinic");
         }
     }
 

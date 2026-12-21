@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
@@ -45,5 +46,38 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("clinicId") Long clinicId,
             @Param("appointmentDate") LocalDate appointmentDate,
             @Param("appointmentTime") LocalTime appointmentTime
+    );
+
+
+    // Get all appointments for a particular patient
+    @Query("""
+    SELECT a
+    FROM Appointment a
+    WHERE a.patients.id = :patientId
+    ORDER BY a.appointmentDate DESC, a.appointmentTime DESC
+""")
+    List<Appointment> findAppointmentsByPatientId(
+            @Param("patientId") Long patientId
+    );
+
+
+
+    // Get all appointments for a particular doctor
+    @Query("""
+    SELECT a
+    FROM Appointment a
+    WHERE a.doctor.id = :doctorId
+    ORDER BY a.appointmentDate DESC, a.appointmentTime DESC
+""")
+    List<Appointment> findAppointmentsByDoctorId(
+            @Param("doctorId") Long doctorId
+    );
+
+
+
+
+    // Get appointments by status
+    List<Appointment> findByStatus(
+            Appointment.AppointmentStatus status
     );
 }
