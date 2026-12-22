@@ -117,6 +117,15 @@ public class AppointmentController {
     }
 
 
+    @GetMapping("/patient/{patientId}/status/{status}")
+    public ResponseEntity <List<AppointmentResponseDTO>>findByPatients_IdAndStatus(@PathVariable Long patientId , @PathVariable  Appointment.AppointmentStatus status){
+        List<AppointmentResponseDTO> response = appointmentServices.findByPatients_IdAndStatus(patientId, status);
+        return ResponseEntity.ok(response);
+    }
+
+
+
+
     // Delete Appointment
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<Appointment> deleteAppointment(@PathVariable Long id) {

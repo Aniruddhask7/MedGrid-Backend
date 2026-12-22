@@ -188,6 +188,11 @@ public class AppointmentServices {
     }
 
 
+    @Transactional
+    public List<AppointmentResponseDTO>findByPatients_IdAndStatus(Long patientId , Appointment.AppointmentStatus status){
+        return appointmentRepository.findByPatients_IdAndStatus(patientId , status).stream().map(appointmentMapper::toDTO).toList();
+    }
+
 
 
     // DELETE APPOINTMENT
