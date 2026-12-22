@@ -123,6 +123,12 @@ public class AppointmentController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/clinics/{clinicId}/status/{status}")
+    public ResponseEntity <List<AppointmentResponseDTO>>findByClinics_IdAndStatus(@PathVariable Long clinicId , @PathVariable  Appointment.AppointmentStatus status){
+        List<AppointmentResponseDTO> response = appointmentServices.findByClinics_IdAndStatus(clinicId, status);
+        return ResponseEntity.ok(response);
+    }
+
 
 
 

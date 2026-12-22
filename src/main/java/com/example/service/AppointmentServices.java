@@ -193,6 +193,11 @@ public class AppointmentServices {
         return appointmentRepository.findByPatients_IdAndStatus(patientId , status).stream().map(appointmentMapper::toDTO).toList();
     }
 
+    @Transactional
+    public List<AppointmentResponseDTO>findByClinics_IdAndStatus(Long clinicId , Appointment.AppointmentStatus status){
+        return appointmentRepository.findByClinics_IdAndStatus(clinicId , status).stream().map(appointmentMapper::toDTO).toList();
+    }
+
 
 
     // DELETE APPOINTMENT
