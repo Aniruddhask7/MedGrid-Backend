@@ -199,6 +199,12 @@ public class AppointmentServices {
     }
 
 
+    @Transactional
+    public List<AppointmentResponseDTO>findByDoctor_IdAndClinics_IdAndAppointmentDate(Long clinicId , Appointment.AppointmentStatus status , LocalDate localData){
+        return appointmentRepository.findByDoctor_IdAndClinics_IdAndAppointmentDate(clinicId , status ,localData).stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
 
     // DELETE APPOINTMENT
     @Transactional
