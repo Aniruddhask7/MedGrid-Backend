@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
@@ -141,16 +142,53 @@ public class AppointmentServices {
 
 
 
+    // GET APPOINTMENTS BY DATE
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> getAppointmentsByDate(LocalDate appointmentDate) {
+
+        return appointmentRepository.findByAppointmentDate(appointmentDate)
+                .stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
+    //get by clinics id
+    public List<AppointmentResponseDTO>findByClinics_Id(Long clinicId){
+        return appointmentRepository.findByClinics_Id(clinicId)
+                .stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
     // GET APPOINTMENT BY ID
     @Transactional(readOnly = true)
     public AppointmentResponseDTO getAppointmentById(Long id) {
 
-        Appointment appointment =
-                appointmentRepository.findById(id)
+        Appointment appointment = appointmentRepository.findById(id)
                         .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
-
         return appointmentMapper.toDTO(appointment);
     }
+
+    // GET APPOINTMENTS BY DATE RANGE
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> getAppointmentsByDateRange(LocalDate startDate, LocalDate endDate) {
+
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("Start date cannot be after end date");
+        }
+        return appointmentRepository.findByAppointmentDateBetween(startDate, endDate).stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
+
+
+    //findByDoctor_IdAndStatus   get doctor id and status
+
+    @Transactional
+    public List<AppointmentResponseDTO>getDoctorIDStatus(Long doctorId , Appointment.AppointmentStatus status){
+     return  appointmentRepository.findByDoctor_IdAndStatus(doctorId , status).stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
+
 
     // DELETE APPOINTMENT
     @Transactional

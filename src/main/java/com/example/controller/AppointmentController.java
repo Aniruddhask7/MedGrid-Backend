@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -63,6 +64,14 @@ public class AppointmentController {
     }
 
 
+    // GET APPOINTMENTS BY STATUS
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByStatus(@PathVariable Appointment.AppointmentStatus status) {
+
+        List<AppointmentResponseDTO> response = appointmentServices.getAppointmentsByStatus(status);
+
+        return ResponseEntity.ok(response);
+    }
 
 
     // Get Appointment By ID
@@ -71,6 +80,42 @@ public class AppointmentController {
         AppointmentResponseDTO response = appointmentServices.getAppointmentById(id);
         return ResponseEntity.ok(response);
     }
+
+
+    // GET APPOINTMENTS BY DATE
+    @GetMapping("/date/{appointmentDate}")
+    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByDate(@PathVariable LocalDate appointmentDate) {
+
+        List<AppointmentResponseDTO> response = appointmentServices.getAppointmentsByDate(appointmentDate);
+        return ResponseEntity.ok(response);
+    }
+
+
+    //get by clinic id
+    @GetMapping("/clinic/{clinicId}")
+    public ResponseEntity<List<AppointmentResponseDTO>> findByClinics_Id(@PathVariable Long clinicId) {
+
+        List<AppointmentResponseDTO> response = appointmentServices.findByClinics_Id(clinicId);
+        return ResponseEntity.ok(response);
+    }
+
+    // GET APPOINTMENTS BY DATE RANGE
+    @GetMapping("/date-range")
+    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByDateRange(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
+
+        List<AppointmentResponseDTO> response = appointmentServices.getAppointmentsByDateRange(startDate, endDate);
+
+        return ResponseEntity.ok(response);
+    }
+
+
+    @GetMapping("/doctor/{doctorId}/status/{status}")
+    public ResponseEntity <List<AppointmentResponseDTO>>getDoctorIDStatus(@PathVariable Long doctorId , @PathVariable  Appointment.AppointmentStatus status){
+        List<AppointmentResponseDTO> response = appointmentServices.getDoctorIDStatus(doctorId, status);
+
+        return ResponseEntity.ok(response);
+    }
+
 
     // Delete Appointment
     @DeleteMapping("/delete/{id}")

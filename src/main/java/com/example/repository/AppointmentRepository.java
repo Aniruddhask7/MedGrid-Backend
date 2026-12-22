@@ -77,7 +77,22 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
 
     // Get appointments by status
-    List<Appointment> findByStatus(
-            Appointment.AppointmentStatus status
+    List<Appointment> findByStatus(Appointment.AppointmentStatus status);
+
+    // Get appointments by appointment date
+    List<Appointment> findByAppointmentDate(LocalDate appointmentDate);
+
+
+
+    // Get appointments by clinic ID
+    List<Appointment> findByClinics_Id(Long clinicId);
+
+
+    // Get appointments between two dates
+    List<Appointment> findByAppointmentDateBetween(LocalDate startDate, LocalDate endDate);
+
+
+    // Get appointments by doctor ID and status
+    List<Appointment> findByDoctor_IdAndStatus(Long doctorId, Appointment.AppointmentStatus status
     );
 }
