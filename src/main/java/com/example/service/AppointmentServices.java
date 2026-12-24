@@ -198,10 +198,10 @@ public class AppointmentServices {
         return appointmentRepository.findByClinics_IdAndStatus(clinicId , status).stream().map(appointmentMapper::toDTO).toList();
     }
 
-
-    @Transactional
-    public List<AppointmentResponseDTO>findByDoctor_IdAndClinics_IdAndAppointmentDate(Long clinicId , Appointment.AppointmentStatus status , LocalDate localData){
-        return appointmentRepository.findByDoctor_IdAndClinics_IdAndAppointmentDate(clinicId , status ,localData).stream().map(appointmentMapper::toDTO).toList();
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> findByDoctor_IdAndClinics_IdAndAppointmentDate(Long doctorId, Long clinicId, LocalDate appointmentDate) {
+        return appointmentRepository.findByDoctor_IdAndClinics_IdAndAppointmentDate(doctorId, clinicId, appointmentDate)
+                .stream().map(appointmentMapper::toDTO).toList();
     }
 
 
@@ -209,11 +209,8 @@ public class AppointmentServices {
     // DELETE APPOINTMENT
     @Transactional
     public void deleteAppointment(Long id) {
-
-        Appointment appointment =
-                appointmentRepository.findById(id)
-                        .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
-
+        Appointment appointment = appointmentRepository.findById(id)
+                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
         appointmentRepository.delete(appointment);
     }
 

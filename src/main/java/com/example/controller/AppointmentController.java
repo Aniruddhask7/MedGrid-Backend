@@ -130,9 +130,9 @@ public class AppointmentController {
     }
 
 
-    @GetMapping("/clinics/{clinicId}/status/{status}")
-    public ResponseEntity <List<AppointmentResponseDTO>>findByDoctor_IdAndClinics_IdAndAppointmentDate(@PathVariable Long clinicId , @PathVariable  Appointment.AppointmentStatus status , @PathVariable LocalDate localDate){
-        List<AppointmentResponseDTO> response = appointmentServices.findByDoctor_IdAndClinics_IdAndAppointmentDate(clinicId, status , localDate);
+    @GetMapping("/doctor/{doctorId}/clinic/{clinicId}/date/{appointmentDate}")
+    public ResponseEntity <List<AppointmentResponseDTO>>findByDoctor_IdAndClinics_IdAndAppointmentDate(@PathVariable Long  doctorId , @PathVariable Long clinicId , @PathVariable LocalDate appointmentDate){
+        List<AppointmentResponseDTO> response = appointmentServices.findByDoctor_IdAndClinics_IdAndAppointmentDate(doctorId, clinicId, appointmentDate);
         return ResponseEntity.ok(response);
     }
 

@@ -2,7 +2,9 @@
 package com.example.repository;
 
 import com.example.entity.DoctorClinic;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,12 +26,13 @@ public interface DoctorClinicRepository
     );
 
     // FIND DOCTOR-CLINIC REGISTRATION
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-        SELECT dc
-        FROM DoctorClinic dc
-        WHERE dc.doctor.id = :doctorId
-        AND dc.clinic.id = :clinicId
-    """)
+    SELECT dc
+    FROM DoctorClinic dc
+    WHERE dc.doctor.id = :doctorId
+    AND dc.clinic.id = :clinicId
+""")
     Optional<DoctorClinic> findDoctorClinic(
             @Param("doctorId") Long doctorId,
             @Param("clinicId") Long clinicId
