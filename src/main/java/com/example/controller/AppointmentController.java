@@ -142,6 +142,8 @@ public class AppointmentController {
 
 
 
+
+
     // Delete Appointment
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<Appointment> deleteAppointment(@PathVariable Long id) {
@@ -168,6 +170,8 @@ public class AppointmentController {
 
         return ResponseEntity.ok(response);
     }
+
+
 
 
 }

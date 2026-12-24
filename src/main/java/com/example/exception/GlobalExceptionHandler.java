@@ -1,6 +1,7 @@
 package com.example.exception;
 
 import com.example.dto.ErrorResponseDTO;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -27,6 +28,32 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDatabaseConstraintViolation(DataIntegrityViolationException ex) {
+        String message = ex.getMessage();
+        Throwable cause = ex.getCause();
+
+        while (cause != null) {
+            if (cause.getMessage() != null) {
+                message += " " + cause.getMessage();
+            }
+            cause = cause.getCause();
+        }
+        Map<String, Object> response = new HashMap<>();
+        if (message != null && message.contains("UK_APPOINTMENT_ACTIVE_SLOT")) {
+
+            response.put("status", 409);
+            response.put("message", "This doctor already has an active appointment at this date and time.");
+
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+        }
+
+        response.put("status", 500);
+        response.put("message", "A database constraint violation occurred.");
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+    }
 
     @ExceptionHandler(DepartmentNotFoundException.class)
     public ResponseEntity<ErrorResponseDTO> handleDepartmentNotFound(DepartmentNotFoundException ex) {
@@ -90,6 +117,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AppointmentNotFoundException.class)
     public ResponseEntity<String>handlerAppointmentNotFoundException(AppointmentNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
+
+
+    @ExceptionHandler(InvalidAppointmentStatusException.class)
+    public ResponseEntity<String>handlerInvalidAppointmentStatusException(InvalidAppointmentStatusException ex){
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }
+
+
+
+
+
 }

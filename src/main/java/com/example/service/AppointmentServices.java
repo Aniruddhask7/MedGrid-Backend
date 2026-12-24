@@ -9,6 +9,7 @@ import com.example.entity.DoctorClinic;
 import com.example.exception.AppointmentNotFoundException;
 import com.example.exception.AppointmentSlotConflictException;
 import com.example.exception.DoctorNotAvailableAtClinicException;
+import com.example.exception.InvalidAppointmentStatusException;
 import com.example.repository.*;
 
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
@@ -217,9 +219,8 @@ public class AppointmentServices {
     // UPDATE APPOINTMENT
     @Transactional
     public AppointmentResponseDTO updateAppointment(Long id, AppointmentUpdateRequestDTO request) {
-
         Appointment existingAppointment = appointmentRepository.findById(id)
-                        .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
+                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
 
         Long doctorId = existingAppointment.getDoctor().getId();
         Long clinicId = existingAppointment.getClinics().getId();
@@ -249,6 +250,26 @@ public class AppointmentServices {
                 throw new AppointmentSlotConflictException(
                         "Doctor " + doctorId + " already has an appointment at clinic " + clinicId + " on " + request.getAppointmentDate() + " at " + request.getAppointmentTime());
             }
+
+            if (existingAppointment.getStatus() == Appointment.AppointmentStatus.CANCELLED) {
+                throw new InvalidAppointmentStatusException("Cancelled appointments cannot be updated");
+            }
+
+            if (existingAppointment.getStatus() == Appointment.AppointmentStatus.COMPLETED) {
+                throw new InvalidAppointmentStatusException("Completed appointments cannot be updated");
+            }
+
+            if (request.getStatus() == Appointment.AppointmentStatus.CANCELLED) {
+                throw new InvalidAppointmentStatusException("Use the cancellation API to cancel an appointment");
+            }
+
+
+            LocalDate today = LocalDate.now();
+            LocalTime now = LocalTime.now();
+            if (request.getAppointmentDate().isBefore(today) || (request.getAppointmentDate().isEqual(today) && !request.getAppointmentTime().isAfter(now))) {
+                throw new InvalidAppointmentStatusException("Appointment date and time must be in the future");
+            }
+
         }
 
         existingAppointment.setAppointmentDate(request.getAppointmentDate());
@@ -273,11 +294,22 @@ public class AppointmentServices {
                         .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
 
         if (appointment.getStatus() == Appointment.AppointmentStatus.CANCELLED) {
-            throw new IllegalStateException("Appointment is already cancelled");
+            throw new InvalidAppointmentStatusException("Appointment is already cancelled");
         }
 
         if (appointment.getStatus() == Appointment.AppointmentStatus.COMPLETED) {
-            throw new IllegalStateException("Completed appointment cannot be cancelled");
+            throw new InvalidAppointmentStatusException("Completed appointment cannot be cancelled");
+        }
+
+        if (appointment.getAppointmentDate().isBefore(LocalDate.now()) ||
+           (appointment.getAppointmentDate().isEqual(LocalDate.now()) && appointment.getAppointmentTime().isBefore(LocalTime.now()))) {
+            throw new InvalidAppointmentStatusException("Past appointments cannot be cancelled");
+        }
+
+
+        LocalDateTime appointmentDateTime = LocalDateTime.of(appointment.getAppointmentDate(), appointment.getAppointmentTime());
+        if (!appointmentDateTime.isAfter(LocalDateTime.now().plusHours(2))) {
+            throw new InvalidAppointmentStatusException("Appointments can only be cancelled at least 2 hours in advance");
         }
 
         appointment.setStatus(Appointment.AppointmentStatus.CANCELLED);
@@ -321,4 +353,9 @@ public class AppointmentServices {
 
         return availableDays.contains(day);
     }
+
+
+
+
+
 }
