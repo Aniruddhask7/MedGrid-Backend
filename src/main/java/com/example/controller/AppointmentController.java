@@ -37,12 +37,7 @@ public class AppointmentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Get All Appointments
-    @GetMapping("/get")
-    public ResponseEntity<List<AppointmentResponseDTO>> getAllAppointments() {
-        List<AppointmentResponseDTO> response = appointmentServices.getAllAppointments();
-        return ResponseEntity.ok(response);
-    }
+
 
 
 
@@ -51,6 +46,13 @@ public class AppointmentController {
     public ResponseEntity<List<AppointmentResponseDTO>>getAppointmentsByDoctorId(@PathVariable Long doctorId){
         List<AppointmentResponseDTO>response = appointmentServices.getAppointmentsByDoctorId(doctorId);
 
+        return ResponseEntity.ok(response);
+    }
+
+    // Get All Appointments
+    @GetMapping("/get")
+    public ResponseEntity<List<AppointmentResponseDTO>> getAllAppointments() {
+        List<AppointmentResponseDTO> response = appointmentServices.getAllAppointments();
         return ResponseEntity.ok(response);
     }
 
