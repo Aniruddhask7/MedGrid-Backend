@@ -100,6 +100,13 @@
 		</dependency>
 
 
+		<dependency>
+			<groupId>org.hibernate.orm</groupId>
+			<artifactId>hibernate-community-dialects</artifactId>
+			<version>7.4.15.Final</version>
+		</dependency>
+
+
 
 	</dependencies>
 

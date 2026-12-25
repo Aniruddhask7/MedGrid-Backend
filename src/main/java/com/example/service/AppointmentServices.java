@@ -12,8 +12,12 @@ import com.example.exception.DoctorNotAvailableAtClinicException;
 import com.example.exception.InvalidAppointmentStatusException;
 import com.example.repository.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -388,6 +392,17 @@ public class AppointmentServices {
         );
 
         return availableDays.contains(day);
+    }
+
+
+
+
+
+    //pagination
+    @Transactional
+    public Page<AppointmentResponseDTO>getAllAppointmentPaginated(int page ,int size ){
+        Pageable  pageable = PageRequest.of(page , size);
+      return  appointmentRepository.findAllByOrderByAppointmentDateAscAppointmentTimeAsc(pageable).map(appointmentMapper::toDTO);
     }
 
 

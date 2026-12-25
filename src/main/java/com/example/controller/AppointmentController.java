@@ -6,6 +6,7 @@ import com.example.dto.AppointmentUpdateRequestDTO;
 import com.example.entity.Appointment;
 import com.example.service.AppointmentServices;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -165,6 +166,13 @@ public class AppointmentController {
     }
 
 
+
+    //pagination
+    @GetMapping("/pagination")
+    public ResponseEntity<Page<AppointmentResponseDTO>>getAllAppointmentPagination(@RequestParam (defaultValue = "0")int page , @RequestParam(defaultValue = "5")int size ){
+        Page<AppointmentResponseDTO> response = appointmentServices.getAllAppointmentPaginated(page , size);
+        return ResponseEntity.ok(response);
+    }
 
 
 }
