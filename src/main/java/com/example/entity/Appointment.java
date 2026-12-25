@@ -87,17 +87,17 @@ public class Appointment {
 
 
 
-    @AssertTrue(message = "Appointment time cannot be in the past")
-    public boolean isAppointmentTimeValid() {
-
-        if (appointmentDate == null || appointmentTime == null) {
-            return true;
-        }
-
-        LocalDateTime appointmentDateTime =
-                LocalDateTime.of(appointmentDate, appointmentTime);
-
-        return !appointmentDateTime.isBefore(LocalDateTime.now());
-    }
+//    @AssertTrue(message = "Appointment time cannot be in the past")
+//    public boolean isAppointmentTimeValid() {
+//
+//        if (appointmentDate == null || appointmentTime == null) {
+//            return true;
+//        }
+//
+//        LocalDateTime appointmentDateTime =
+//                LocalDateTime.of(appointmentDate, appointmentTime);
+//
+//        return !appointmentDateTime.isBefore(LocalDateTime.now());
+//    }
 
 }

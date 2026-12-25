@@ -44,16 +44,6 @@ public class AppointmentController {
     }
 
 
-    // GET APPOINTMENT HISTORY BY PATIENT ID
-    @GetMapping("/patient/{patientId}")
-    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByPatientId(@PathVariable Long patientId) {
-
-        List<AppointmentResponseDTO> response =
-                appointmentServices.getAppointmentsByPatientId(patientId);
-
-        return ResponseEntity.ok(response);
-    }
-
 
     //Get Appointment History by Doctor id
     @GetMapping("/doctor/{doctorId}")
@@ -137,10 +127,13 @@ public class AppointmentController {
     }
 
 
+    //get patient by assending order
+    @GetMapping("/patient/{patientId}")
+    public ResponseEntity<List<AppointmentResponseDTO>>findByPatients_Id(@PathVariable Long patientId){
+        List<AppointmentResponseDTO>response = appointmentServices.findByPatients_Id(patientId);
 
-
-
-
+        return ResponseEntity.ok(response);
+    }
 
 
 

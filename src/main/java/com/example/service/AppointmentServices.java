@@ -116,20 +116,11 @@ public class AppointmentServices {
 
 
 
-    // GET APPOINTMENTS BY PATIENT ID
-    @Transactional(readOnly = true)
-    public List<AppointmentResponseDTO> getAppointmentsByPatientId(Long patientId) {
-
-        return appointmentRepository.findAppointmentsByPatientId(patientId)
-                .stream().map(appointmentMapper::toDTO).toList();
-    }
-
-
     //Get Appointment By Doctor Id
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> getAppointmentsByDoctorId(Long patientId) {
 
-        return appointmentRepository.findAppointmentsByDoctorId(patientId)
+        return appointmentRepository.findByDoctor_IdOrderByAppointmentDateAscAppointmentTimeAsc(patientId)
                 .stream().map(appointmentMapper::toDTO).toList();
     }
 
@@ -155,7 +146,7 @@ public class AppointmentServices {
 
     //get by clinics id
     public List<AppointmentResponseDTO>findByClinics_Id(Long clinicId){
-        return appointmentRepository.findByClinics_Id(clinicId)
+        return appointmentRepository.findByClinics_IdOrderByAppointmentDateAscAppointmentTimeAsc(clinicId)
                 .stream().map(appointmentMapper::toDTO).toList();
     }
 
@@ -180,24 +171,33 @@ public class AppointmentServices {
     }
 
 
+    @Transactional
+    public List<AppointmentResponseDTO> findByPatients_Id(Long patientId) {
+        return appointmentRepository.findByPatients_IdOrderByAppointmentDateAscAppointmentTimeAsc(patientId).stream().map(appointmentMapper::toDTO).toList();
+    }
 
 
-    //findByDoctor_IdAndStatus   get doctor id and status
+
+
+    // s   get doctor id and status
 
     @Transactional
     public List<AppointmentResponseDTO>getDoctorIDStatus(Long doctorId , Appointment.AppointmentStatus status){
-     return  appointmentRepository.findByDoctor_IdAndStatus(doctorId , status).stream().map(appointmentMapper::toDTO).toList();
+     return  appointmentRepository.findByDoctor_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(doctorId , status).stream().map(appointmentMapper::toDTO).toList();
     }
 
 
+    //get patient id and status
     @Transactional
     public List<AppointmentResponseDTO>findByPatients_IdAndStatus(Long patientId , Appointment.AppointmentStatus status){
-        return appointmentRepository.findByPatients_IdAndStatus(patientId , status).stream().map(appointmentMapper::toDTO).toList();
+        return appointmentRepository.findByPatients_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(patientId , status).stream().map(appointmentMapper::toDTO).toList();
     }
 
+
+    //get clinic id and status
     @Transactional
     public List<AppointmentResponseDTO>findByClinics_IdAndStatus(Long clinicId , Appointment.AppointmentStatus status){
-        return appointmentRepository.findByClinics_IdAndStatus(clinicId , status).stream().map(appointmentMapper::toDTO).toList();
+        return appointmentRepository.findByClinics_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(clinicId , status).stream().map(appointmentMapper::toDTO).toList();
     }
 
     @Transactional(readOnly = true)
@@ -218,21 +218,76 @@ public class AppointmentServices {
 
     // UPDATE APPOINTMENT
     @Transactional
-    public AppointmentResponseDTO updateAppointment(Long id, AppointmentUpdateRequestDTO request) {
+    public AppointmentResponseDTO updateAppointment(
+            Long id, AppointmentUpdateRequestDTO request) {
+
         Appointment existingAppointment = appointmentRepository.findById(id)
-                .orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
+                .orElseThrow(() -> new AppointmentNotFoundException(
+                        "Appointment not found with ID: " + id));
 
-        Long doctorId = existingAppointment.getDoctor().getId();
-        Long clinicId = existingAppointment.getClinics().getId();
+        // 1. Check current appointment status
+        Appointment.AppointmentStatus currentStatus =
+                existingAppointment.getStatus();
 
-        if (request.getStatus() != Appointment.AppointmentStatus.CANCELLED) {
+        Appointment.AppointmentStatus newStatus = request.getStatus();
 
+        if (currentStatus == Appointment.AppointmentStatus.CANCELLED) {
+            throw new InvalidAppointmentStatusException(
+                    "Cancelled appointments cannot be updated");
+        }
+
+        if (currentStatus == Appointment.AppointmentStatus.COMPLETED) {
+            throw new InvalidAppointmentStatusException(
+                    "Completed appointments cannot be updated");
+        }
+
+        // 2. Cancellation must use the cancellation API
+        if (newStatus == Appointment.AppointmentStatus.CANCELLED) {
+            throw new InvalidAppointmentStatusException(
+                    "Use the cancellation API to cancel an appointment");
+        }
+
+        // 3. Validate status transition
+        boolean validTransition =
+                currentStatus == newStatus ||
+                        (currentStatus == Appointment.AppointmentStatus.BOOKED &&
+                                newStatus == Appointment.AppointmentStatus.CONFIRMED) ||
+                        (currentStatus == Appointment.AppointmentStatus.CONFIRMED &&
+                                (newStatus == Appointment.AppointmentStatus.COMPLETED ||
+                                        newStatus == Appointment.AppointmentStatus.NO_SHOW));
+
+        if (!validTransition) {
+            throw new InvalidAppointmentStatusException(
+                    "Invalid appointment status transition: "
+                            + currentStatus + " to " + newStatus);
+        }
+
+        // 4. Check whether date or time has changed
+        boolean dateTimeChanged = !existingAppointment.getAppointmentDate().equals(request.getAppointmentDate()) || !existingAppointment.getAppointmentTime()
+                                .equals(request.getAppointmentTime());
+
+        if (dateTimeChanged) {
+
+            // Future date and time validation
+            LocalDate today = LocalDate.now();
+            LocalTime now = LocalTime.now();
+
+            if (request.getAppointmentDate().isBefore(today) ||
+                    (request.getAppointmentDate().isEqual(today) && !request.getAppointmentTime().isAfter(now))) {
+
+                throw new InvalidAppointmentStatusException("Appointment date and time must be in the future");
+            }
+
+            Long doctorId = existingAppointment.getDoctor().getId();
+            Long clinicId = existingAppointment.getClinics().getId();
+
+            // Doctor-clinic relationship
             DoctorClinic doctorClinic = doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
                             .orElseThrow(() -> new DoctorNotAvailableAtClinicException("Doctor is not registered at this clinic"));
 
             validateWorkingHours(doctorClinic);
 
-            // Check date and time availability
+            // Doctor availability
             Appointment availabilityCheck = new Appointment();
             availabilityCheck.setAppointmentDate(request.getAppointmentDate());
             availabilityCheck.setAppointmentTime(request.getAppointmentTime());
@@ -241,43 +296,24 @@ public class AppointmentServices {
                 throw new DoctorNotAvailableAtClinicException("Doctor is not available on " + request.getAppointmentDate() + " at " + request.getAppointmentTime());
             }
 
-            // Check duplicate slot
-            boolean slotAlreadyBooked =
-                    appointmentRepository.countExistingSlotForUpdate(
+            // Duplicate slot validation
+            boolean slotAlreadyBooked = appointmentRepository.countExistingSlotForUpdate(
                             id, doctorId, clinicId, request.getAppointmentDate(), request.getAppointmentTime()) > 0;
 
             if (slotAlreadyBooked) {
                 throw new AppointmentSlotConflictException(
                         "Doctor " + doctorId + " already has an appointment at clinic " + clinicId + " on " + request.getAppointmentDate() + " at " + request.getAppointmentTime());
             }
-
-            if (existingAppointment.getStatus() == Appointment.AppointmentStatus.CANCELLED) {
-                throw new InvalidAppointmentStatusException("Cancelled appointments cannot be updated");
-            }
-
-            if (existingAppointment.getStatus() == Appointment.AppointmentStatus.COMPLETED) {
-                throw new InvalidAppointmentStatusException("Completed appointments cannot be updated");
-            }
-
-            if (request.getStatus() == Appointment.AppointmentStatus.CANCELLED) {
-                throw new InvalidAppointmentStatusException("Use the cancellation API to cancel an appointment");
-            }
-
-
-            LocalDate today = LocalDate.now();
-            LocalTime now = LocalTime.now();
-            if (request.getAppointmentDate().isBefore(today) || (request.getAppointmentDate().isEqual(today) && !request.getAppointmentTime().isAfter(now))) {
-                throw new InvalidAppointmentStatusException("Appointment date and time must be in the future");
-            }
-
         }
 
+        // 5. Update appointment
         existingAppointment.setAppointmentDate(request.getAppointmentDate());
         existingAppointment.setAppointmentTime(request.getAppointmentTime());
-        existingAppointment.setStatus(request.getStatus());
+        existingAppointment.setStatus(newStatus);
         existingAppointment.setReason(request.getReason());
 
-        Appointment updatedAppointment = appointmentRepository.save(existingAppointment);
+        Appointment updatedAppointment =
+                appointmentRepository.save(existingAppointment);
 
         return appointmentMapper.toDTO(updatedAppointment);
     }

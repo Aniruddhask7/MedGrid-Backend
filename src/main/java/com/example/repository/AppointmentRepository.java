@@ -48,64 +48,79 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("appointmentTime") LocalTime appointmentTime
     );
 
-
     // Get all appointments for a particular patient
     @Query("""
-    SELECT a
-    FROM Appointment a
-    WHERE a.patients.id = :patientId
-    ORDER BY a.appointmentDate DESC, a.appointmentTime DESC
-""")
+        SELECT a
+        FROM Appointment a
+        WHERE a.patients.id = :patientId
+        ORDER BY a.appointmentDate DESC, a.appointmentTime DESC
+    """)
     List<Appointment> findAppointmentsByPatientId(
             @Param("patientId") Long patientId
     );
 
-
-
     // Get all appointments for a particular doctor
     @Query("""
-    SELECT a
-    FROM Appointment a
-    WHERE a.doctor.id = :doctorId
-    ORDER BY a.appointmentDate DESC, a.appointmentTime DESC
-""")
+        SELECT a
+        FROM Appointment a
+        WHERE a.doctor.id = :doctorId
+        ORDER BY a.appointmentDate DESC, a.appointmentTime DESC
+    """)
     List<Appointment> findAppointmentsByDoctorId(
             @Param("doctorId") Long doctorId
     );
 
-
-
+    // Get appointments by doctor ID (ascending order)
+    List<Appointment> findByDoctor_IdOrderByAppointmentDateAscAppointmentTimeAsc(
+            Long doctorId
+    );
 
     // Get appointments by status
-    List<Appointment> findByStatus(Appointment.AppointmentStatus status);
+    List<Appointment> findByStatus(
+            Appointment.AppointmentStatus status
+    );
 
     // Get appointments by appointment date
     List<Appointment> findByAppointmentDate(LocalDate appointmentDate);
 
-
-
-    // Get appointments by clinic ID
-    List<Appointment> findByClinics_Id(Long clinicId);
-
+    // Get appointments by clinic ID (ascending order)
+    List<Appointment> findByClinics_IdOrderByAppointmentDateAscAppointmentTimeAsc(
+            Long clinicId
+    );
 
     // Get appointments between two dates
-    List<Appointment> findByAppointmentDateBetween(LocalDate startDate, LocalDate endDate);
+    List<Appointment> findByAppointmentDateBetween(
+            LocalDate startDate,
+            LocalDate endDate
+    );
 
+    // Get appointments by doctor ID and status (ascending order)
+    List<Appointment> findByDoctor_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(
+            Long doctorId,
+            Appointment.AppointmentStatus status
+    );
 
-    // Get appointments by doctor ID and status
-    List<Appointment> findByDoctor_IdAndStatus(Long doctorId, Appointment.AppointmentStatus status);
+    // Get appointments by patient ID and status (ascending order)
+    List<Appointment> findByPatients_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(
+            Long patientId,
+            Appointment.AppointmentStatus status
+    );
 
-
-    // Get appointments by patient ID and status
-    List<Appointment> findByPatients_IdAndStatus(Long patientId, Appointment.AppointmentStatus status);
-
-
-    // Get appointments by clinic ID and status
-    List<Appointment> findByClinics_IdAndStatus(Long clinicId, Appointment.AppointmentStatus status);
+    // Get appointments by clinic ID and status (ascending order)
+    List<Appointment> findByClinics_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(
+            Long clinicId,
+            Appointment.AppointmentStatus status
+    );
 
     // Get appointments by doctor, clinic and date
-    List<Appointment> findByDoctor_IdAndClinics_IdAndAppointmentDate(Long doctorId, Long clinicId, LocalDate appointmentDate);
+    List<Appointment> findByDoctor_IdAndClinics_IdAndAppointmentDate(
+            Long doctorId,
+            Long clinicId,
+            LocalDate appointmentDate
+    );
 
+    // Get all appointments for a particular patient (ascending order)
+    List<Appointment> findByPatients_IdOrderByAppointmentDateAscAppointmentTimeAsc(
+            Long patientId
+    );
 }
-
-
