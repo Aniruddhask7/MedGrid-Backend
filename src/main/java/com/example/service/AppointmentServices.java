@@ -455,4 +455,20 @@ public class AppointmentServices {
     }
 
 
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponseDTO> getClinicAppointmentStatusPagination(
+            Long clinicId,
+            Appointment.AppointmentStatus status,
+            int page,
+            int size) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return appointmentRepository
+                .findByClinics_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(
+                        clinicId, status, pageable)
+                .map(appointmentMapper::toDTO);
+    }
+
+
 }

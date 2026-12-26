@@ -216,5 +216,19 @@ public class AppointmentController {
     }
 
 
+    @GetMapping("/clinic/{clinicId}/status/{status}/pagination")
+    public ResponseEntity<Page<AppointmentResponseDTO>> getClinicAppointmentStatusPagination(
+            @PathVariable Long clinicId,
+            @PathVariable Appointment.AppointmentStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+
+        Page<AppointmentResponseDTO> response =
+                appointmentServices.getClinicAppointmentStatusPagination(
+                        clinicId, status, page, size);
+
+        return ResponseEntity.ok(response);
+    }
+
 
 }
