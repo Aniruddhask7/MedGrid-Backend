@@ -437,9 +437,22 @@ public class AppointmentServices {
 
 
 
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponseDTO> getDoctorAppointmentStatusPagination(Long doctorId, Appointment.AppointmentStatus status, int page, int size) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return appointmentRepository.findByDoctor_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(doctorId, status, pageable).map(appointmentMapper::toDTO);
+    }
 
 
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponseDTO> getPatientAppointmentStatusPagination(Long patientId, Appointment.AppointmentStatus status, int page, int size) {
 
+        Pageable pageable = PageRequest.of(page, size);
+
+        return appointmentRepository.findByPatients_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(patientId, status, pageable).map(appointmentMapper::toDTO);
+    }
 
 
 }

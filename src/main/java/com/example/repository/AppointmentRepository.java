@@ -136,4 +136,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     Page<Appointment> findByClinics_IdOrderByAppointmentDateAscAppointmentTimeAsc(Long clinicId, Pageable pageable);
 
+
+
+    Page<Appointment> findByDoctor_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(Long doctorId, Appointment.AppointmentStatus status, Pageable pageable);
+
+    Page<Appointment> findByPatients_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(Long patientId, Appointment.AppointmentStatus status, Pageable pageable);
+
 }
