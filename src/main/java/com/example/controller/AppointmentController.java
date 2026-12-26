@@ -170,11 +170,34 @@ public class AppointmentController {
 
 
     //pagination
-    @GetMapping("/pagination")
+    @GetMapping("/Appointmentpagination")
     public ResponseEntity<Page<AppointmentResponseDTO>>getAllAppointmentPagination(@RequestParam (defaultValue = "0")int page , @RequestParam(defaultValue = "5")int size ){
         Page<AppointmentResponseDTO> response = appointmentServices.getAllAppointmentPaginated(page , size);
         return ResponseEntity.ok(response);
     }
+
+    // get patient appointment with pagination
+    @GetMapping("/patient/{patientId}/pagination")
+    public ResponseEntity<Page<AppointmentResponseDTO>>getPatientAppointmentPagination( @PathVariable Long patientId  , @RequestParam(defaultValue = "0") int page ,@RequestParam(defaultValue = "5") int size ){
+        Page<AppointmentResponseDTO> response = appointmentServices.getPatientAppointmentPagination(patientId,  page , size );
+        return ResponseEntity.ok(response);
+    }
+
+
+    @GetMapping("/doctor/{doctorId}/pagination")
+    public ResponseEntity<Page<AppointmentResponseDTO>>getDoctorAppointmentPagination( @PathVariable Long doctorId  , @RequestParam(defaultValue = "0") int page ,@RequestParam(defaultValue = "5") int size ){
+        Page<AppointmentResponseDTO> response = appointmentServices.getDoctorAppointmentPagination(doctorId,  page , size );
+        return ResponseEntity.ok(response);
+    }
+
+
+    @GetMapping("/clinic/{clinicId}/pagination")
+    public ResponseEntity<Page<AppointmentResponseDTO>>getClinicAppointmentPagination( @PathVariable Long clinicId  , @RequestParam(defaultValue = "0") int page ,@RequestParam(defaultValue = "5") int size ){
+        Page<AppointmentResponseDTO> response = appointmentServices.getClinicAppointmentPagination(clinicId,  page , size );
+        return ResponseEntity.ok(response);
+    }
+
+
 
 
 }

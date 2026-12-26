@@ -405,6 +405,39 @@ public class AppointmentServices {
       return  appointmentRepository.findAllByOrderByAppointmentDateAscAppointmentTimeAsc(pageable).map(appointmentMapper::toDTO);
     }
 
+    //get patient appointment  with pagination
+
+    @Transactional
+    public Page<AppointmentResponseDTO>getPatientAppointmentPagination(Long patientId , int page , int size){
+
+        Pageable pagable = PageRequest.of(page, size);
+
+        return appointmentRepository.findByPatients_IdOrderByAppointmentDateAscAppointmentTimeAsc(patientId , pagable).map(appointmentMapper::toDTO);
+    }
+
+
+
+    //get doctor appointment with pagination
+    @Transactional
+    public Page<AppointmentResponseDTO>getDoctorAppointmentPagination(Long doctorId , int page , int size){
+
+        Pageable pagable = PageRequest.of(page, size);
+
+        return appointmentRepository.findByDoctor_IdOrderByAppointmentDateAscAppointmentTimeAsc(doctorId , pagable).map(appointmentMapper::toDTO);
+    }
+
+    //get clinic appointment with pagination
+    @Transactional
+    public Page<AppointmentResponseDTO>getClinicAppointmentPagination(Long clinicId , int page , int size){
+
+        Pageable pagable = PageRequest.of(page, size);
+
+        return appointmentRepository.findByClinics_IdOrderByAppointmentDateAscAppointmentTimeAsc(clinicId , pagable).map(appointmentMapper::toDTO);
+    }
+
+
+
+
 
 
 
