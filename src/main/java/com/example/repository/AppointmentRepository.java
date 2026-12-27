@@ -148,4 +148,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     Page<Appointment> findByAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(LocalDate startDate, LocalDate endDate, Pageable pageable);
 
+    List<Appointment> findByDoctor_IdAndAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(Long doctorId, LocalDate startDate, LocalDate endDate);
+
 }

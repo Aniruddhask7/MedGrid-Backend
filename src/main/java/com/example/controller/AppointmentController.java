@@ -235,5 +235,13 @@ public class AppointmentController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/doctor/{doctorId}/date-range")
+    public ResponseEntity<List<AppointmentResponseDTO>> getDoctorAppointmentsByDateRange(@PathVariable Long doctorId, @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
+
+        List<AppointmentResponseDTO> response = appointmentServices.getDoctorAppointmentsByDateRange(doctorId, startDate, endDate);
+
+        return ResponseEntity.ok(response);
+    }
+
 
 }
