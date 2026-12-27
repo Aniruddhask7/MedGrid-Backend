@@ -487,4 +487,23 @@ public class AppointmentServices {
                 .findByDoctor_IdAndAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(doctorId, startDate, endDate).stream().map(appointmentMapper::toDTO).toList();
     }
 
+
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponseDTO> getDoctorAppointmentsByDateRangePagination(
+            Long doctorId, LocalDate startDate, LocalDate endDate,
+            int page, int size) {
+
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException(
+                    "Start date cannot be after end date");
+        }
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return appointmentRepository
+                .findByDoctor_IdAndAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAscIdAsc(
+                        doctorId, startDate, endDate, pageable)
+                .map(appointmentMapper::toDTO);
+    }
+
 }
