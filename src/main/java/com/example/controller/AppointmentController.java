@@ -226,4 +226,14 @@ public class AppointmentController {
     }
 
 
+    @GetMapping("/date-range/pagination")
+    public ResponseEntity<Page<AppointmentResponseDTO>>
+    getAppointmentsByDateRangePagination(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size) {
+
+        Page<AppointmentResponseDTO> response = appointmentServices.getAppointmentsByDateRangePagination(startDate, endDate, page, size);
+
+        return ResponseEntity.ok(response);
+    }
+
+
 }

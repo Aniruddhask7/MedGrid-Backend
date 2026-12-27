@@ -9,6 +9,7 @@ import com.example.entity.DoctorClinic;
 import com.example.exception.AppointmentNotFoundException;
 import com.example.exception.AppointmentSlotConflictException;
 import com.example.exception.DoctorNotAvailableAtClinicException;
+import com.example.exception.IllegalArgumentException;
 import com.example.exception.InvalidAppointmentStatusException;
 import com.example.repository.*;
 
@@ -458,11 +459,22 @@ public class AppointmentServices {
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> getAppointmentsByDateRange(LocalDate startDate, LocalDate endDate) {
 
+        if (startDate.isAfter(endDate)) {throw new IllegalArgumentException("Start date cannot be after end date");}
+
         return appointmentRepository.findByAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(startDate, endDate)
                 .stream().map(appointmentMapper::toDTO).toList();
     }
 
 
 
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponseDTO> getAppointmentsByDateRangePagination(LocalDate startDate, LocalDate endDate, int page, int size) {
+
+        if (startDate.isAfter(endDate)) {throw new IllegalArgumentException("Start date cannot be after end date");}
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return appointmentRepository.findByAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(startDate, endDate, pageable).map(appointmentMapper::toDTO);
+    }
 
 }
