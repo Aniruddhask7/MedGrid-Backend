@@ -92,15 +92,6 @@ public class AppointmentController {
         return ResponseEntity.ok(response);
     }
 
-    // GET APPOINTMENTS BY DATE RANGE
-    @GetMapping("/date-range")
-    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByDateRange(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
-
-        List<AppointmentResponseDTO> response = appointmentServices.getAppointmentsByDateRange(startDate, endDate);
-
-        return ResponseEntity.ok(response);
-    }
-
 
     @GetMapping("/doctor/{doctorId}/status/{status}")
     public ResponseEntity <List<AppointmentResponseDTO>>getDoctorIDStatus(@PathVariable Long doctorId , @PathVariable  Appointment.AppointmentStatus status){
@@ -217,15 +208,19 @@ public class AppointmentController {
 
 
     @GetMapping("/clinic/{clinicId}/status/{status}/pagination")
-    public ResponseEntity<Page<AppointmentResponseDTO>> getClinicAppointmentStatusPagination(
-            @PathVariable Long clinicId,
-            @PathVariable Appointment.AppointmentStatus status,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
+    public ResponseEntity<Page<AppointmentResponseDTO>> getClinicAppointmentStatusPagination(@PathVariable Long clinicId, @PathVariable Appointment.AppointmentStatus status, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size) {
 
-        Page<AppointmentResponseDTO> response =
-                appointmentServices.getClinicAppointmentStatusPagination(
-                        clinicId, status, page, size);
+        Page<AppointmentResponseDTO> response = appointmentServices.getClinicAppointmentStatusPagination(clinicId, status, page, size);
+
+        return ResponseEntity.ok(response);
+    }
+
+
+
+    @GetMapping("/date-range")
+    public ResponseEntity<List<AppointmentResponseDTO>> getAppointmentsByDateRange(@RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
+
+        List<AppointmentResponseDTO> response = appointmentServices.getAppointmentsByDateRange(startDate, endDate);
 
         return ResponseEntity.ok(response);
     }

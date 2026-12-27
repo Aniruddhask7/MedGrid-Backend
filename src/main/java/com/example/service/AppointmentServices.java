@@ -164,15 +164,7 @@ public class AppointmentServices {
         return appointmentMapper.toDTO(appointment);
     }
 
-    // GET APPOINTMENTS BY DATE RANGE
-    @Transactional(readOnly = true)
-    public List<AppointmentResponseDTO> getAppointmentsByDateRange(LocalDate startDate, LocalDate endDate) {
 
-        if (startDate.isAfter(endDate)) {
-            throw new IllegalArgumentException("Start date cannot be after end date");
-        }
-        return appointmentRepository.findByAppointmentDateBetween(startDate, endDate).stream().map(appointmentMapper::toDTO).toList();
-    }
 
 
     @Transactional
@@ -456,19 +448,21 @@ public class AppointmentServices {
 
 
     @Transactional(readOnly = true)
-    public Page<AppointmentResponseDTO> getClinicAppointmentStatusPagination(
-            Long clinicId,
-            Appointment.AppointmentStatus status,
-            int page,
-            int size) {
+    public Page<AppointmentResponseDTO> getClinicAppointmentStatusPagination(Long clinicId, Appointment.AppointmentStatus status, int page, int size) {
 
         Pageable pageable = PageRequest.of(page, size);
 
-        return appointmentRepository
-                .findByClinics_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(
-                        clinicId, status, pageable)
-                .map(appointmentMapper::toDTO);
+        return appointmentRepository.findByClinics_IdAndStatusOrderByAppointmentDateAscAppointmentTimeAsc(clinicId, status, pageable).map(appointmentMapper::toDTO);
     }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponseDTO> getAppointmentsByDateRange(LocalDate startDate, LocalDate endDate) {
+
+        return appointmentRepository.findByAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAsc(startDate, endDate)
+                .stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
 
 
 }
