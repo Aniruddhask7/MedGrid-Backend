@@ -20,10 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
+import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -79,6 +76,7 @@ public class AppointmentServices {
 
         // Validate working hours
         validateWorkingHours(doctorClinic);
+        validateSlotAlignment(doctorClinic, appointment);
 
         // Check doctor's available day and time
         if (!isDoctorAvailable(doctorClinic, appointment)) {
@@ -365,6 +363,8 @@ public class AppointmentServices {
         }
     }
 
+
+
     // CHECK DOCTOR AVAILABILITY
     private boolean isDoctorAvailable(DoctorClinic doctorClinic, Appointment appointment) {
 
@@ -388,6 +388,28 @@ public class AppointmentServices {
 
         return availableDays.contains(day);
     }
+
+
+
+    private void validateSlotAlignment(DoctorClinic doctorClinic, Appointment appointment) {
+
+        LocalTime startTime = doctorClinic.getStartTime().toLocalTime();
+
+        LocalTime endTime = doctorClinic.getEndTime().toLocalTime();
+
+        LocalTime appointmentTime = appointment.getAppointmentTime();
+
+        long secondsFromStart = Duration.between(startTime, appointmentTime).getSeconds();
+
+        if (appointmentTime.isBefore(startTime) || !appointmentTime.isBefore(endTime) || secondsFromStart % 1800 != 0 || appointmentTime.getNano() != 0) {
+            throw new IllegalArgumentException("Appointment time must align with 30-minute slots");
+        }
+
+        if (Duration.between(appointmentTime, endTime).compareTo(Duration.ofMinutes(30)) < 0) {
+            throw new IllegalArgumentException("Appointment exceeds doctor's working hours");
+        }
+    }
+
 
 
 
