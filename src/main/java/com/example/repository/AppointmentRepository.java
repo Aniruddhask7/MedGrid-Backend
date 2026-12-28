@@ -166,4 +166,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             LocalDate endDate
     );
 
+
+    List<Appointment> findByDoctor_IdAndClinics_IdAndAppointmentDateAndStatusNot(
+            Long doctorId,
+            Long clinicId,
+            LocalDate appointmentDate,
+            Appointment.AppointmentStatus status
+    );
+
 }

@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @RestController
@@ -261,17 +262,22 @@ public class AppointmentController {
 
     @GetMapping("/patient/{patientId}/date-range")
     public ResponseEntity<List<AppointmentResponseDTO>>
-    getPatientAppointmentsByDateRange(
-            @PathVariable Long patientId,
-            @RequestParam LocalDate startDate,
-            @RequestParam LocalDate endDate) {
+    getPatientAppointmentsByDateRange(@PathVariable Long patientId, @RequestParam LocalDate startDate, @RequestParam LocalDate endDate) {
 
-        List<AppointmentResponseDTO> response =
-                appointmentServices.getPatientAppointmentsByDateRange(
-                        patientId, startDate, endDate);
+        List<AppointmentResponseDTO> response = appointmentServices.getPatientAppointmentsByDateRange(patientId, startDate, endDate);
 
         return ResponseEntity.ok(response);
     }
+
+
+    @GetMapping("/available-slots")
+    public ResponseEntity<List<LocalTime>> getAvailableSlots(@RequestParam Long doctorId, @RequestParam Long clinicId, @RequestParam LocalDate date) {
+
+        List<LocalTime> response = appointmentServices.getAvailableSlots(doctorId, clinicId, date);
+        return ResponseEntity.ok(response);
+    }
+
+
 
 
 }

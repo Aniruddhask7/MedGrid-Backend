@@ -24,8 +24,10 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class AppointmentServices {
@@ -507,20 +509,62 @@ public class AppointmentServices {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentResponseDTO> getPatientAppointmentsByDateRange(
-            Long patientId, LocalDate startDate, LocalDate endDate) {
+    public List<AppointmentResponseDTO> getPatientAppointmentsByDateRange(Long patientId, LocalDate startDate, LocalDate endDate) {
 
-        if (startDate.isAfter(endDate)) {
-            throw new IllegalArgumentException(
-                    "Start date cannot be after end date");
+        if (startDate.isAfter(endDate)) {throw new IllegalArgumentException("Start date cannot be after end date");}
+
+        return appointmentRepository.findByPatients_IdAndAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAscIdAsc(patientId, startDate, endDate)
+                .stream().map(appointmentMapper::toDTO).toList();
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<LocalTime> getAvailableSlots(Long doctorId, Long clinicId, LocalDate date) {
+
+        // 1. Validate appointment date
+        if (date.isBefore(LocalDate.now())) {throw new IllegalArgumentException("Appointment date cannot be in the past");}
+
+        // 2. Find doctor-clinic registration
+        DoctorClinic doctorClinic = doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
+                .orElseThrow(() -> new DoctorNotAvailableAtClinicException("Doctor is not registered at this clinic"));
+
+        // 3. Get doctor's working hours
+        validateWorkingHours(doctorClinic);
+
+        LocalTime startTime = doctorClinic.getStartTime().toLocalTime();
+        LocalTime endTime = doctorClinic.getEndTime().toLocalTime();
+
+        // 4. Get existing appointments except CANCELLED
+        List<Appointment> appointments = appointmentRepository.findByDoctor_IdAndClinics_IdAndAppointmentDateAndStatusNot(
+                        doctorId, clinicId, date, Appointment.AppointmentStatus.CANCELLED);
+
+        // 5. Collect occupied slots
+        Set<LocalTime> bookedSlots = appointments.stream().map(Appointment::getAppointmentTime).collect(Collectors.toSet());
+
+        // 6. Generate available slots
+        List<LocalTime> availableSlots = new ArrayList<>();
+
+        LocalTime currentSlot = startTime;
+
+        while (currentSlot.isBefore(endTime)) {
+
+            if (currentSlot.plusMinutes(30).isAfter(endTime)) {
+                break;
+            }
+
+            LocalDateTime slotDateTime = LocalDateTime.of(date, currentSlot);
+
+            if (!bookedSlots.contains(currentSlot) && slotDateTime.isAfter(LocalDateTime.now())) {
+                availableSlots.add(currentSlot);
+            }
+
+            currentSlot = currentSlot.plusMinutes(30);
         }
 
-        return appointmentRepository
-                .findByPatients_IdAndAppointmentDateBetweenOrderByAppointmentDateAscAppointmentTimeAscIdAsc(
-                        patientId, startDate, endDate)
-                .stream()
-                .map(appointmentMapper::toDTO)
-                .toList();
+        return availableSlots;
     }
+
+
+
 
 }
