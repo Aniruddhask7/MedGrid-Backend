@@ -174,4 +174,21 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             Appointment.AppointmentStatus status
     );
 
+
+
+    //Cross-clinic double-booking test failed  solve using this query
+    @Query("""
+    SELECT COUNT(a)
+    FROM Appointment a
+    WHERE a.doctor.id = :doctorId
+      AND a.appointmentDate = :appointmentDate
+      AND a.appointmentTime = :appointmentTime
+      AND a.status <> com.example.entity.Appointment.AppointmentStatus.CANCELLED
+    """)
+    Long countDoctorSlotAcrossClinics(
+            @Param("doctorId") Long doctorId,
+            @Param("appointmentDate") LocalDate appointmentDate,
+            @Param("appointmentTime") LocalTime appointmentTime
+    );
+
 }
