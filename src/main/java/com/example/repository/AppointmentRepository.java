@@ -209,4 +209,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("appointmentTime") LocalTime appointmentTime
     );
 
+
+    List<Appointment> findByDoctor_IdAndAppointmentDateAndStatusNot(Long doctorId, LocalDate appointmentDate, Appointment.AppointmentStatus status);
+
 }

@@ -78,7 +78,7 @@ public class AppointmentServices {
         validateWorkingHours(doctorClinic);
         validateSlotAlignment(doctorClinic, appointment);
         validateDoctorSlotAcrossClinics(appointment);
-        validateDoctorSlotAcrossClinicsForUpdate(appointment);
+
 
         // Check doctor's available day and time
         if (!isDoctorAvailable(doctorClinic, appointment)) {
@@ -220,16 +220,17 @@ public class AppointmentServices {
     public AppointmentResponseDTO updateAppointment(
             Long id, AppointmentUpdateRequestDTO request) {
 
+        // 1. Find existing appointment
         Appointment existingAppointment = appointmentRepository.findById(id)
                 .orElseThrow(() -> new AppointmentNotFoundException(
                         "Appointment not found with ID: " + id));
 
-        // 1. Check current appointment status
         Appointment.AppointmentStatus currentStatus =
                 existingAppointment.getStatus();
 
         Appointment.AppointmentStatus newStatus = request.getStatus();
 
+        // 2. Validate current appointment status
         if (currentStatus == Appointment.AppointmentStatus.CANCELLED) {
             throw new InvalidAppointmentStatusException(
                     "Cancelled appointments cannot be updated");
@@ -240,20 +241,27 @@ public class AppointmentServices {
                     "Completed appointments cannot be updated");
         }
 
-        // 2. Cancellation must use the cancellation API
+        if (currentStatus == Appointment.AppointmentStatus.NO_SHOW) {
+            throw new InvalidAppointmentStatusException(
+                    "No-show appointments cannot be updated");
+        }
+
+        // 3. Cancellation must use the cancellation API
         if (newStatus == Appointment.AppointmentStatus.CANCELLED) {
             throw new InvalidAppointmentStatusException(
                     "Use the cancellation API to cancel an appointment");
         }
 
-        // 3. Validate status transition
+        // 4. Validate status transition
         boolean validTransition =
                 currentStatus == newStatus ||
-                        (currentStatus == Appointment.AppointmentStatus.BOOKED &&
-                                newStatus == Appointment.AppointmentStatus.CONFIRMED) ||
-                        (currentStatus == Appointment.AppointmentStatus.CONFIRMED &&
-                                (newStatus == Appointment.AppointmentStatus.COMPLETED ||
-                                        newStatus == Appointment.AppointmentStatus.NO_SHOW));
+
+                        (currentStatus == Appointment.AppointmentStatus.BOOKED
+                                && newStatus == Appointment.AppointmentStatus.CONFIRMED) ||
+
+                        (currentStatus == Appointment.AppointmentStatus.CONFIRMED
+                                && (newStatus == Appointment.AppointmentStatus.COMPLETED
+                                || newStatus == Appointment.AppointmentStatus.NO_SHOW));
 
         if (!validTransition) {
             throw new InvalidAppointmentStatusException(
@@ -261,59 +269,74 @@ public class AppointmentServices {
                             + currentStatus + " to " + newStatus);
         }
 
-        // 4. Check whether date or time has changed
-        boolean dateTimeChanged = !existingAppointment.getAppointmentDate().equals(request.getAppointmentDate()) || !existingAppointment.getAppointmentTime()
+        // 5. Check whether appointment date or time has changed
+        boolean dateTimeChanged =
+                !existingAppointment.getAppointmentDate()
+                        .equals(request.getAppointmentDate())
+                        ||
+                        !existingAppointment.getAppointmentTime()
                                 .equals(request.getAppointmentTime());
 
         if (dateTimeChanged) {
 
-            // Future date and time validation
-            LocalDate today = LocalDate.now();
-            LocalTime now = LocalTime.now();
+            // Validate future date and time
+            LocalDateTime requestedDateTime = LocalDateTime.of(
+                    request.getAppointmentDate(),
+                    request.getAppointmentTime());
 
-            if (request.getAppointmentDate().isBefore(today) ||
-                    (request.getAppointmentDate().isEqual(today) && !request.getAppointmentTime().isAfter(now))) {
-
-                throw new InvalidAppointmentStatusException("Appointment date and time must be in the future");
+            if (!requestedDateTime.isAfter(LocalDateTime.now())) {
+                throw new InvalidAppointmentStatusException(
+                        "Appointment date and time must be in the future");
             }
 
             Long doctorId = existingAppointment.getDoctor().getId();
             Long clinicId = existingAppointment.getClinics().getId();
 
-            // Doctor-clinic relationship
-            DoctorClinic doctorClinic = doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
-                            .orElseThrow(() -> new DoctorNotAvailableAtClinicException("Doctor is not registered at this clinic"));
+            // Find doctor-clinic relationship
+            DoctorClinic doctorClinic = doctorClinicRepository
+                    .findDoctorClinic(doctorId, clinicId)
+                    .orElseThrow(() ->
+                            new DoctorNotAvailableAtClinicException(
+                                    "Doctor is not registered at this clinic"));
 
+            // Validate working hours
             validateWorkingHours(doctorClinic);
 
-            // Doctor availability
+            // Prepare proposed appointment for validation
             Appointment availabilityCheck = new Appointment();
+
+            availabilityCheck.setId(existingAppointment.getId());
+            availabilityCheck.setDoctor(existingAppointment.getDoctor());
             availabilityCheck.setAppointmentDate(request.getAppointmentDate());
             availabilityCheck.setAppointmentTime(request.getAppointmentTime());
 
+            // Validate 30-minute slot alignment
+            validateSlotAlignment(doctorClinic, availabilityCheck);
+
+            // Validate doctor availability
             if (!isDoctorAvailable(doctorClinic, availabilityCheck)) {
-                throw new DoctorNotAvailableAtClinicException("Doctor is not available on " + request.getAppointmentDate() + " at " + request.getAppointmentTime());
+                throw new DoctorNotAvailableAtClinicException(
+                        "Doctor is not available on "
+                                + request.getAppointmentDate()
+                                + " at "
+                                + request.getAppointmentTime());
             }
 
-            // Duplicate slot validation
-            boolean slotAlreadyBooked = appointmentRepository.countExistingSlotForUpdate(
-                            id, doctorId, clinicId, request.getAppointmentDate(), request.getAppointmentTime()) > 0;
-
-            if (slotAlreadyBooked) {
-                throw new AppointmentSlotConflictException(
-                        "Doctor " + doctorId + " already has an appointment at clinic " + clinicId + " on " + request.getAppointmentDate() + " at " + request.getAppointmentTime());
-            }
+            // Validate cross-clinic duplicate booking
+            validateDoctorSlotAcrossClinicsForUpdate(availabilityCheck);
         }
 
-        // 5. Update appointment
+        // 6. Update appointment after successful validation
         existingAppointment.setAppointmentDate(request.getAppointmentDate());
         existingAppointment.setAppointmentTime(request.getAppointmentTime());
         existingAppointment.setStatus(newStatus);
         existingAppointment.setReason(request.getReason());
 
+        // 7. Save appointment
         Appointment updatedAppointment =
                 appointmentRepository.save(existingAppointment);
 
+        // 8. Convert entity into DTO
         return appointmentMapper.toDTO(updatedAppointment);
     }
 
@@ -581,8 +604,7 @@ public class AppointmentServices {
         if (date.isBefore(LocalDate.now())) {throw new IllegalArgumentException("Appointment date cannot be in the past");}
 
         // 2. Find doctor-clinic registration
-        DoctorClinic doctorClinic = doctorClinicRepository.findDoctorClinic(doctorId, clinicId)
-                .orElseThrow(() -> new DoctorNotAvailableAtClinicException("Doctor is not registered at this clinic"));
+        DoctorClinic doctorClinic = doctorClinicRepository.findDoctorClinic(doctorId, clinicId).orElseThrow(() -> new DoctorNotAvailableAtClinicException("Doctor is not registered at this clinic"));
 
         // 3. Get doctor's working hours
         validateWorkingHours(doctorClinic);
@@ -591,9 +613,7 @@ public class AppointmentServices {
         LocalTime endTime = doctorClinic.getEndTime().toLocalTime();
 
         // 4. Get existing appointments except CANCELLED
-        List<Appointment> appointments = appointmentRepository.findByDoctor_IdAndClinics_IdAndAppointmentDateAndStatusNot(
-                        doctorId, clinicId, date, Appointment.AppointmentStatus.CANCELLED);
-
+        List<Appointment> appointments = appointmentRepository.findByDoctor_IdAndAppointmentDateAndStatusNot(doctorId, date, Appointment.AppointmentStatus.CANCELLED);
         // 5. Collect occupied slots
         Set<LocalTime> bookedSlots = appointments.stream().map(Appointment::getAppointmentTime).collect(Collectors.toSet());
 
