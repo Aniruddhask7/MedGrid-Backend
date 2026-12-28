@@ -191,4 +191,22 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("appointmentTime") LocalTime appointmentTime
     );
 
+
+//cross clinic validation during appointment update
+    @Query("""
+    SELECT COUNT(a)
+    FROM Appointment a
+    WHERE a.id <> :appointmentId
+      AND a.doctor.id = :doctorId
+      AND a.appointmentDate = :appointmentDate
+      AND a.appointmentTime = :appointmentTime
+      AND a.status <> com.example.entity.Appointment.AppointmentStatus.CANCELLED
+    """)
+    Long countDoctorSlotAcrossClinicsForUpdate(
+            @Param("appointmentId") Long appointmentId,
+            @Param("doctorId") Long doctorId,
+            @Param("appointmentDate") LocalDate appointmentDate,
+            @Param("appointmentTime") LocalTime appointmentTime
+    );
+
 }

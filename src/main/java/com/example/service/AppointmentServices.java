@@ -78,6 +78,7 @@ public class AppointmentServices {
         validateWorkingHours(doctorClinic);
         validateSlotAlignment(doctorClinic, appointment);
         validateDoctorSlotAcrossClinics(appointment);
+        validateDoctorSlotAcrossClinicsForUpdate(appointment);
 
         // Check doctor's available day and time
         if (!isDoctorAvailable(doctorClinic, appointment)) {
@@ -426,6 +427,18 @@ public class AppointmentServices {
             throw new AppointmentSlotConflictException(
                     "Doctor already has an appointment at the requested date and time"
             );
+        }
+    }
+
+
+    private void validateDoctorSlotAcrossClinicsForUpdate(
+            Appointment appointment) {
+
+        Long count = appointmentRepository.countDoctorSlotAcrossClinicsForUpdate(
+                        appointment.getId(), appointment.getDoctor().getId(), appointment.getAppointmentDate(), appointment.getAppointmentTime());
+
+        if (count > 0) {
+            throw new AppointmentSlotConflictException("Doctor already has an appointment at the requested date and time");
         }
     }
 
