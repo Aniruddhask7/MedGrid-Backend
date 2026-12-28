@@ -6,11 +6,8 @@ import com.example.dto.AppointmentResponseDTO;
 import com.example.dto.AppointmentUpdateRequestDTO;
 import com.example.entity.Appointment;
 import com.example.entity.DoctorClinic;
-import com.example.exception.AppointmentNotFoundException;
-import com.example.exception.AppointmentSlotConflictException;
-import com.example.exception.DoctorNotAvailableAtClinicException;
+import com.example.exception.*;
 import com.example.exception.IllegalArgumentException;
-import com.example.exception.InvalidAppointmentStatusException;
 import com.example.repository.*;
 
 import org.springframework.data.domain.Page;
@@ -63,9 +60,9 @@ public class AppointmentServices {
         // Find patient
         var patient = patientsRepository.findById(patientId).orElseThrow(() -> new RuntimeException("Patient not found: " + patientId));
 
-        // Find doctor
-        var doctor = doctorRepository.findById(doctorId).orElseThrow(() -> new RuntimeException("Doctor not found: " + doctorId));
 
+        // Find doctor and acquire pessimistic write lock
+        var doctor = doctorRepository.findDoctorByIdForUpdate(doctorId).orElseThrow(() -> new DoctorNotFoundException("Doctor not found: " + doctorId));
         // Find clinic
         var clinic = clinicsRepository.findById(clinicId).orElseThrow(() -> new RuntimeException("Clinic not found: " + clinicId));
 
@@ -217,16 +214,12 @@ public class AppointmentServices {
 
     // UPDATE APPOINTMENT
     @Transactional
-    public AppointmentResponseDTO updateAppointment(
-            Long id, AppointmentUpdateRequestDTO request) {
+    public AppointmentResponseDTO updateAppointment(Long id, AppointmentUpdateRequestDTO request) {
 
         // 1. Find existing appointment
-        Appointment existingAppointment = appointmentRepository.findById(id)
-                .orElseThrow(() -> new AppointmentNotFoundException(
-                        "Appointment not found with ID: " + id));
+        Appointment existingAppointment = appointmentRepository.findById(id).orElseThrow(() -> new AppointmentNotFoundException("Appointment not found with ID: " + id));
 
-        Appointment.AppointmentStatus currentStatus =
-                existingAppointment.getStatus();
+        Appointment.AppointmentStatus currentStatus = existingAppointment.getStatus();
 
         Appointment.AppointmentStatus newStatus = request.getStatus();
 
@@ -253,15 +246,9 @@ public class AppointmentServices {
         }
 
         // 4. Validate status transition
-        boolean validTransition =
-                currentStatus == newStatus ||
-
-                        (currentStatus == Appointment.AppointmentStatus.BOOKED
-                                && newStatus == Appointment.AppointmentStatus.CONFIRMED) ||
-
-                        (currentStatus == Appointment.AppointmentStatus.CONFIRMED
-                                && (newStatus == Appointment.AppointmentStatus.COMPLETED
-                                || newStatus == Appointment.AppointmentStatus.NO_SHOW));
+        boolean validTransition = currentStatus == newStatus ||
+                (currentStatus == Appointment.AppointmentStatus.BOOKED && newStatus == Appointment.AppointmentStatus.CONFIRMED) ||
+                (currentStatus == Appointment.AppointmentStatus.CONFIRMED && (newStatus == Appointment.AppointmentStatus.COMPLETED || newStatus == Appointment.AppointmentStatus.NO_SHOW));
 
         if (!validTransition) {
             throw new InvalidAppointmentStatusException(
@@ -292,14 +279,12 @@ public class AppointmentServices {
             Long doctorId = existingAppointment.getDoctor().getId();
             Long clinicId = existingAppointment.getClinics().getId();
 
-            // Find doctor-clinic relationship
-            DoctorClinic doctorClinic = doctorClinicRepository
-                    .findDoctorClinic(doctorId, clinicId)
-                    .orElseThrow(() ->
-                            new DoctorNotAvailableAtClinicException(
-                                    "Doctor is not registered at this clinic"));
+            // Lock doctor row first
+            doctorRepository.findDoctorByIdForUpdate(doctorId).orElseThrow(() -> new DoctorNotFoundException("Doctor not found: " + doctorId));
 
-            // Validate working hours
+            // Lock doctor-clinic row second
+            DoctorClinic doctorClinic = doctorClinicRepository.findDoctorClinic(doctorId, clinicId).orElseThrow(() -> new DoctorNotAvailableAtClinicException("Doctor is not registered at this clinic"));
+
             validateWorkingHours(doctorClinic);
 
             // Prepare proposed appointment for validation
