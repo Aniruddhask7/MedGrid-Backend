@@ -552,15 +552,22 @@ public class AppointmentServices {
                 break;
             }
 
-            LocalDateTime slotDateTime = LocalDateTime.of(date, currentSlot);
+            LocalDateTime slotDateTime =
+                    LocalDateTime.of(date, currentSlot);
 
-            if (!bookedSlots.contains(currentSlot) && slotDateTime.isAfter(LocalDateTime.now())) {
+            Appointment tempAppointment = new Appointment();
+            tempAppointment.setAppointmentDate(date);
+            tempAppointment.setAppointmentTime(currentSlot);
+
+            if (!bookedSlots.contains(currentSlot)
+                    && slotDateTime.isAfter(LocalDateTime.now())
+                    && isDoctorAvailable(doctorClinic, tempAppointment)) {
+
                 availableSlots.add(currentSlot);
             }
 
             currentSlot = currentSlot.plusMinutes(30);
         }
-
         return availableSlots;
     }
 
