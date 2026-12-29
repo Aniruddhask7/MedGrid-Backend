@@ -498,6 +498,14 @@ public class AppointmentServices {
     }
 
 
+    private boolean isSlotOverlapping(LocalTime requestedTime, Set<LocalTime> bookedSlots) {
+
+        return bookedSlots.stream().anyMatch(bookedTime
+           -> Math.abs(Duration.between(bookedTime, requestedTime).toNanos()) < Duration.ofMinutes(30).toNanos()
+        );
+    }
+
+
 
 
 
@@ -664,7 +672,7 @@ public class AppointmentServices {
             tempAppointment.setAppointmentDate(date);
             tempAppointment.setAppointmentTime(currentSlot);
 
-            if (!bookedSlots.contains(currentSlot)
+            if (!isSlotOverlapping(currentSlot, bookedSlots)
                     && slotDateTime.isAfter(LocalDateTime.now())
                     && isDoctorAvailable(doctorClinic, tempAppointment)) {
 
