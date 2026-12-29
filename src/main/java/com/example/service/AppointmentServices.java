@@ -299,6 +299,9 @@ public class AppointmentServices {
             // Validate 30-minute slot alignment
             validateSlotAlignment(doctorClinic, availabilityCheck);
 
+            // Validate overlapping appointments
+            validateOverlappingAppointmentsforUpdate(availabilityCheck);
+
             // Validate doctor availability
             if (!isDoctorAvailable(doctorClinic, availabilityCheck)) {
                 throw new DoctorNotAvailableAtClinicException(
@@ -475,6 +478,24 @@ public class AppointmentServices {
 
 
 
+    private void validateOverlappingAppointmentsforUpdate(Appointment appointment){
+        LocalTime appointmentTime = appointment.getAppointmentTime();
+
+        LocalTime lowerBound = appointmentTime.minusMinutes(30);
+        LocalTime upperBound = appointmentTime.plusMinutes(30);
+
+        Long count = appointmentRepository.countOverlappingAppointmentsForUpdate(
+                appointment.getId(),
+                appointment.getDoctor().getId(),
+                appointment.getAppointmentDate(),
+                lowerBound,
+                upperBound
+        );
+
+        if(count>0){
+            throw new AppointmentSlotConflictException("Doctor already has an overlapping appointment");
+        }
+    }
 
 
 

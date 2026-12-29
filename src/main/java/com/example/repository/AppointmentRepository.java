@@ -235,4 +235,24 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
 
 
+    @Query("""
+    SELECT COUNT(a)
+    FROM Appointment a
+    WHERE a.id <> :appointmentId
+      AND a.doctor.id = :doctorId
+      AND a.appointmentDate = :appointmentDate
+      AND a.appointmentTime > :lowerBound
+      AND a.appointmentTime < :upperBound
+      AND a.status <> com.example.entity.Appointment.AppointmentStatus.CANCELLED
+    """)
+    Long countOverlappingAppointmentsForUpdate(
+            @Param("appointmentId") Long appointmentId,
+            @Param("doctorId") Long doctorId,
+            @Param("appointmentDate") LocalDate appointmentDate,
+            @Param("lowerBound") LocalTime lowerBound,
+            @Param("upperBound") LocalTime upperBound
+    );
+
+
+
 }
