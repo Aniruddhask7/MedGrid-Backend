@@ -75,6 +75,7 @@ public class AppointmentServices {
         validateWorkingHours(doctorClinic);
         validateSlotAlignment(doctorClinic, appointment);
         validateDoctorSlotAcrossClinics(appointment);
+        validateOverlappingAppointments(appointment);
 
 
         // Check doctor's available day and time
@@ -447,6 +448,28 @@ public class AppointmentServices {
 
         if (count > 0) {
             throw new AppointmentSlotConflictException("Doctor already has an appointment at the requested date and time");
+        }
+    }
+
+
+
+    private void validateOverlappingAppointments(Appointment appointment) {
+
+        Long doctorId = appointment.getDoctor().getId();
+
+        LocalDate appointmentDate = appointment.getAppointmentDate();
+
+        LocalTime appointmentTime = appointment.getAppointmentTime();
+
+        LocalTime lowerBound = appointmentTime.minusMinutes(30);
+        LocalTime upperBound = appointmentTime.plusMinutes(30);
+
+        Long count = appointmentRepository.countOverlappingAppointments(doctorId, appointmentDate, lowerBound, upperBound);
+
+        if (count > 0) {
+            throw new AppointmentSlotConflictException(
+                    "Doctor already has an overlapping appointment"
+            );
         }
     }
 
