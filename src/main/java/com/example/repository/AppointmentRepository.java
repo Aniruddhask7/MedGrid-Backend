@@ -218,9 +218,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
 
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT d FROM Doctor d WHERE d.id = :doctorId")
-    Optional<Doctor> findDoctorByIdForUpdate(
-            @Param("doctorId") Long doctorId
-    );
+
+
 }
