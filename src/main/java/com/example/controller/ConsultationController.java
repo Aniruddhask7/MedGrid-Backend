@@ -1,6 +1,8 @@
 package com.example.controller;
 
-import com.example.entity.Consultation;
+import com.example.dto.ConsultationRequestDTO;
+import com.example.dto.ConsultationResponseDTO;
+import com.example.dto.ConsultationUpdateRequestDTO;
 import com.example.service.ConsultationServices;
 
 import jakarta.validation.Valid;
@@ -17,45 +19,66 @@ public class ConsultationController {
 
     private final ConsultationServices consultationServices;
 
-    public ConsultationController(ConsultationServices consultationServices) {
+    public ConsultationController(
+            ConsultationServices consultationServices) {
+
         this.consultationServices = consultationServices;
     }
 
-    // Create consultation
+    // 1. Create consultation
     @PostMapping("/post")
-    public ResponseEntity<Consultation> createConsultation(@Valid @RequestBody Consultation consultation) {
+    public ResponseEntity<ConsultationResponseDTO> createConsultation(
+            @Valid @RequestBody ConsultationRequestDTO request) {
 
-        Consultation response = consultationServices.createConsultation(consultation);
+        ConsultationResponseDTO response =
+                consultationServices.createConsultation(request);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(response);
     }
 
-    // Get all consultations
+    // 2. Get all consultations
     @GetMapping("/get")
-    public ResponseEntity<List<Consultation>> getAllConsultations() {
+    public ResponseEntity<List<ConsultationResponseDTO>> getAllConsultations() {
 
-        return ResponseEntity.ok(consultationServices.getAllConsultations());
+        List<ConsultationResponseDTO> response =
+                consultationServices.getAllConsultations();
+
+        return ResponseEntity.ok(response);
     }
 
-    // Get consultation by ID
+    // 3. Get consultation by ID
     @GetMapping("/{id}")
-    public ResponseEntity<Consultation> getConsultationById(@PathVariable Long id) {
+    public ResponseEntity<ConsultationResponseDTO> getConsultationById(
+            @PathVariable Long id) {
 
-        return ResponseEntity.ok(consultationServices.getConsultationById(id));
+        ConsultationResponseDTO response =
+                consultationServices.getConsultationById(id);
+
+        return ResponseEntity.ok(response);
     }
 
-    // Get consultation by appointment ID
+    // 4. Get consultation by appointment ID
     @GetMapping("/appointment/{appointmentId}")
-    public ResponseEntity<Consultation>
-    getConsultationByAppointmentId(@PathVariable Long appointmentId) {
+    public ResponseEntity<ConsultationResponseDTO> getConsultationByAppointmentId(
+            @PathVariable Long appointmentId) {
 
-        return ResponseEntity.ok(consultationServices.getConsultationByAppointmentId(appointmentId));
+        ConsultationResponseDTO response =
+                consultationServices
+                        .getConsultationByAppointmentId(appointmentId);
+
+        return ResponseEntity.ok(response);
     }
 
-    // Update consultation
+    // 5. Update consultation
     @PutMapping("/update/{id}")
-    public ResponseEntity<Consultation> updateConsultation(@PathVariable Long id, @RequestBody Consultation request) {
+    public ResponseEntity<ConsultationResponseDTO> updateConsultation(
+            @PathVariable Long id,
+            @Valid @RequestBody ConsultationUpdateRequestDTO request) {
 
-        return ResponseEntity.ok(consultationServices.updateConsultation(id, request));
+        ConsultationResponseDTO response =
+                consultationServices.updateConsultation(id, request);
+
+        return ResponseEntity.ok(response);
     }
 }

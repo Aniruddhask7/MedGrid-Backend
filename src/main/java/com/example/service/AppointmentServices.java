@@ -1,7 +1,7 @@
 
 package com.example.service;
 
-import com.example.dto.AppointmentMapper;
+import com.example.mapper.AppointmentMapper;
 import com.example.dto.AppointmentResponseDTO;
 import com.example.dto.AppointmentUpdateRequestDTO;
 import com.example.entity.Appointment;

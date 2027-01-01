@@ -1,8 +1,12 @@
 package com.example.service;
 
+import com.example.dto.ConsultationRequestDTO;
+import com.example.dto.ConsultationResponseDTO;
+import com.example.dto.ConsultationUpdateRequestDTO;
 import com.example.entity.Appointment;
 import com.example.entity.Consultation;
 import com.example.exception.ConsultationAlreadyExistsException;
+import com.example.mapper.ConsultationMapper;
 import com.example.repository.AppointmentRepository;
 import com.example.repository.ConsultationRepository;
 
@@ -18,74 +22,123 @@ public class ConsultationServices {
 
     private final ConsultationRepository consultationRepository;
     private final AppointmentRepository appointmentRepository;
+    private final ConsultationMapper consultationMapper;
 
     public ConsultationServices(
             ConsultationRepository consultationRepository,
-            AppointmentRepository appointmentRepository) {
+            AppointmentRepository appointmentRepository,
+            ConsultationMapper consultationMapper) {
 
         this.consultationRepository = consultationRepository;
         this.appointmentRepository = appointmentRepository;
+        this.consultationMapper = consultationMapper;
     }
 
-    // Create consultation
+    // 1. Create consultation
     @Transactional
-    public Consultation createConsultation(Consultation consultation) {
+    public ConsultationResponseDTO createConsultation(
+            ConsultationRequestDTO request) {
 
-        Long appointmentId = consultation.getAppointment().getId();
+        Long appointmentId = request.getAppointmentId();
 
-        Appointment appointment = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found: " + appointmentId));
+        Appointment appointment = appointmentRepository
+                .findById(appointmentId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Appointment not found: " + appointmentId
+                ));
 
-        if (appointment.getStatus() != Appointment.AppointmentStatus.COMPLETED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Consultation requires a completed appointment");
+        // Validate appointment status
+        if (appointment.getStatus() !=
+                Appointment.AppointmentStatus.COMPLETED) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Consultation requires a completed appointment"
+            );
         }
 
-        if (consultationRepository.countByAppointment_Id(appointmentId) > 0) {
-            throw new ConsultationAlreadyExistsException("Consultation already exists for this appointment");
+        // Validate duplicate consultation
+        if (consultationRepository
+                .countByAppointment_Id(appointmentId) > 0) {
+
+            throw new ConsultationAlreadyExistsException(
+                    "Consultation already exists for this appointment"
+            );
         }
 
-        consultation.setId(null);
+        Consultation consultation = new Consultation();
+
         consultation.setAppointment(appointment);
+        consultation.setDiagnosis(request.getDiagnosis());
+        consultation.setSymptoms(request.getSymptoms());
+        consultation.setNotes(request.getNotes());
 
-        return consultationRepository.save(consultation);
+        Consultation savedConsultation =
+                consultationRepository.save(consultation);
+
+        return consultationMapper.toDTO(savedConsultation);
     }
 
-    // Get all consultations
+    // 2. Get all consultations
     @Transactional(readOnly = true)
-    public List<Consultation> getAllConsultations() {
+    public List<ConsultationResponseDTO> getAllConsultations() {
 
-        return consultationRepository.findAll();
+        return consultationRepository.findAll()
+                .stream()
+                .map(consultationMapper::toDTO)
+                .toList();
     }
 
-    // Get consultation by ID
+    // 3. Get consultation by ID
     @Transactional(readOnly = true)
-    public Consultation getConsultationById(Long id) {
+    public ConsultationResponseDTO getConsultationById(Long id) {
 
-        return consultationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Consultation not found: " + id));
+        Consultation consultation = consultationRepository
+                .findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Consultation not found: " + id
+                ));
+
+        return consultationMapper.toDTO(consultation);
     }
 
-    // Get consultation by appointment ID
+    // 4. Get consultation by appointment ID
     @Transactional(readOnly = true)
-    public Consultation getConsultationByAppointmentId(Long appointmentId) {
+    public ConsultationResponseDTO getConsultationByAppointmentId(
+            Long appointmentId) {
 
-        return consultationRepository.findByAppointment_Id(appointmentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Consultation not found for appointment: " + appointmentId));
+        Consultation consultation = consultationRepository
+                .findByAppointment_Id(appointmentId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Consultation not found for appointment: "
+                                + appointmentId
+                ));
+
+        return consultationMapper.toDTO(consultation);
     }
 
-    // Update consultation
+    // 5. Update consultation
     @Transactional
-    public Consultation updateConsultation(
-            Long id, Consultation request) {
+    public ConsultationResponseDTO updateConsultation(
+            Long id, ConsultationUpdateRequestDTO request) {
 
-        Consultation existingConsultation = getConsultationById(id);
+        Consultation existingConsultation = consultationRepository
+                .findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Consultation not found: " + id
+                ));
 
         existingConsultation.setDiagnosis(request.getDiagnosis());
-
         existingConsultation.setSymptoms(request.getSymptoms());
-
         existingConsultation.setNotes(request.getNotes());
 
-        return consultationRepository.save(existingConsultation);
+        Consultation updatedConsultation =
+                consultationRepository.save(existingConsultation);
+
+        return consultationMapper.toDTO(updatedConsultation);
     }
 }
