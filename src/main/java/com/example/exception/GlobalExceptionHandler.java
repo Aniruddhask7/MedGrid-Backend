@@ -133,6 +133,16 @@ public class GlobalExceptionHandler {
     }
 
 
+    @ExceptionHandler(ConsultationAlreadyExistsException.class)
+    public ResponseEntity<Map<String, Object>> handleConsultationAlreadyExists(ConsultationAlreadyExistsException ex) {
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("status", 409);
+        response.put("message", ex.getMessage());
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
 
 
 }
