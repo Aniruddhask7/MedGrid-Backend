@@ -253,6 +253,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("upperBound") LocalTime upperBound
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id")
+    Optional<Appointment> findAppointmentByIdForUpdate(
+            @Param("id") Long id
+    );
+
 
 
 }

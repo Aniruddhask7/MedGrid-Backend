@@ -7,6 +7,7 @@ import com.example.entity.Appointment;
 import com.example.entity.Consultation;
 import com.example.exception.AppointmentNotFoundException;
 import com.example.exception.ConsultationAlreadyExistsException;
+import com.example.exception.InvalidAppointmentStatusException;
 import com.example.mapper.ConsultationMapper;
 import com.example.repository.AppointmentRepository;
 import com.example.repository.ConsultationRepository;
@@ -42,23 +43,23 @@ public class ConsultationServices {
 
         Long appointmentId = request.getAppointmentId();
 
+        // 1. Fetch appointment with pessimistic write lock
         Appointment appointment = appointmentRepository
-                .findById(appointmentId)
+                .findAppointmentByIdForUpdate(appointmentId)
                 .orElseThrow(() -> new AppointmentNotFoundException(
                         "Appointment not found: " + appointmentId
                 ));
 
-        // Validate appointment status
+        // 2. Validate appointment status
         if (appointment.getStatus() !=
                 Appointment.AppointmentStatus.COMPLETED) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new InvalidAppointmentStatusException(
                     "Consultation requires a completed appointment"
             );
         }
 
-        // Validate duplicate consultation
+        // 3. Prevent duplicate consultation
         if (consultationRepository
                 .countByAppointment_Id(appointmentId) > 0) {
 
@@ -67,6 +68,7 @@ public class ConsultationServices {
             );
         }
 
+        // 4. Create consultation entity
         Consultation consultation = new Consultation();
 
         consultation.setAppointment(appointment);
@@ -74,9 +76,11 @@ public class ConsultationServices {
         consultation.setSymptoms(request.getSymptoms());
         consultation.setNotes(request.getNotes());
 
+        // 5. Save consultation
         Consultation savedConsultation =
                 consultationRepository.save(consultation);
 
+        // 6. Convert entity into response DTO
         return consultationMapper.toDTO(savedConsultation);
     }
 
