@@ -5,6 +5,7 @@ import com.example.dto.ConsultationResponseDTO;
 import com.example.dto.ConsultationUpdateRequestDTO;
 import com.example.entity.Appointment;
 import com.example.entity.Consultation;
+import com.example.exception.AppointmentNotFoundException;
 import com.example.exception.ConsultationAlreadyExistsException;
 import com.example.mapper.ConsultationMapper;
 import com.example.repository.AppointmentRepository;
@@ -43,8 +44,7 @@ public class ConsultationServices {
 
         Appointment appointment = appointmentRepository
                 .findById(appointmentId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+                .orElseThrow(() -> new AppointmentNotFoundException(
                         "Appointment not found: " + appointmentId
                 ));
 
