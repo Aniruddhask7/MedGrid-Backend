@@ -19,6 +19,10 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
     Optional<Consultation> findByAppointment_Id(Long appointmentId);
 
 
+    //patient wise
     List<Consultation> findByAppointment_Patients_IdOrderByConsultationDateDescIdDesc(Long patientId);
 
+
+    //doctor wise
+    List<Consultation> findByAppointment_Doctor_IdOrderByConsultationDateDescIdDesc(Long doctorId);
 }

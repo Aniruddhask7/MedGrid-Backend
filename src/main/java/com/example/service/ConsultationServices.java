@@ -131,4 +131,9 @@ public class ConsultationServices {
         return consultationRepository.findByAppointment_Patients_IdOrderByConsultationDateDescIdDesc(patientId)
                 .stream().map(consultationMapper::toDTO).toList();
     }
+
+    public List<ConsultationResponseDTO>getConsultationsByDoctorId(Long doctorId){
+        return consultationRepository.findByAppointment_Doctor_IdOrderByConsultationDateDescIdDesc(doctorId)
+                .stream().map(consultationMapper::toDTO).toList();
+    }
 }
