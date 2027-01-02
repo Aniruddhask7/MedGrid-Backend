@@ -12,6 +12,9 @@ import com.example.mapper.ConsultationMapper;
 import com.example.repository.AppointmentRepository;
 import com.example.repository.ConsultationRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -148,6 +151,21 @@ public class ConsultationServices {
     public List<ConsultationResponseDTO>getConsultationsByClinicId(Long clinicId){
         return consultationRepository.findByAppointment_Clinics_IdOrderByConsultationDateDescIdDesc(clinicId)
                 .stream().map(consultationMapper::toDTO).toList();
+    }
+
+
+    //Pagination
+
+    @Transactional(readOnly = true)
+    public Page<ConsultationResponseDTO> getAllConsultationsPagination(int page, int size) {
+
+        if (page < 0 || size < 1 || size > 100) {
+            throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and 100");
+        }
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return consultationRepository.findAllByOrderByConsultationDateDescIdDesc(pageable).map(consultationMapper::toDTO);
     }
 
 

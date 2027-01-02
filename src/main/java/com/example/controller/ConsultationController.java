@@ -7,6 +7,7 @@ import com.example.service.ConsultationServices;
 
 import jakarta.validation.Valid;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -96,9 +97,21 @@ public class ConsultationController {
     }
 
 
-    @GetMapping("/doctor/{clinicId}")
+    @GetMapping("/clinic/{clinicId}")
     public ResponseEntity<List<ConsultationResponseDTO>>getConsultationClinicId(@PathVariable Long clinicId){
         List<ConsultationResponseDTO>  response =  consultationServices.getConsultationsByClinicId(clinicId);
+        return ResponseEntity.ok(response);
+    }
+
+
+    //Pagination
+
+    @GetMapping("/pagination")
+    public ResponseEntity<Page<ConsultationResponseDTO>> getAllConsultationsPagination(
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size) {
+
+        Page<ConsultationResponseDTO> response = consultationServices.getAllConsultationsPagination(page, size);
+
         return ResponseEntity.ok(response);
     }
 
