@@ -81,4 +81,12 @@ public class ConsultationController {
 
         return ResponseEntity.ok(response);
     }
+
+
+    @GetMapping("/patient/{patientId}")
+    public ResponseEntity<List<ConsultationResponseDTO>>getConsultationPatienrId(@PathVariable Long patientId){
+        List<ConsultationResponseDTO>  response =  consultationServices.getConsultationsByPatientId(patientId);
+
+        return ResponseEntity.ok(response);
+    }
 }

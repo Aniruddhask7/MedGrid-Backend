@@ -122,4 +122,13 @@ public class ConsultationServices {
 
         return consultationMapper.toDTO(updatedConsultation);
     }
+
+
+
+    @Transactional(readOnly = true)
+    public List<ConsultationResponseDTO> getConsultationsByPatientId(Long patientId) {
+
+        return consultationRepository.findByAppointment_Patients_IdOrderByConsultationDateDescIdDesc(patientId)
+                .stream().map(consultationMapper::toDTO).toList();
+    }
 }
