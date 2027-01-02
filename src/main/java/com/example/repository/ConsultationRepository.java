@@ -25,4 +25,8 @@ public interface ConsultationRepository extends JpaRepository<Consultation, Long
 
     //doctor wise
     List<Consultation> findByAppointment_Doctor_IdOrderByConsultationDateDescIdDesc(Long doctorId);
+
+    //clinic wise
+    List<Consultation> findByAppointment_Clinics_IdOrderByConsultationDateDescIdDesc(Long clinicId);
+
 }

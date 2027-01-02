@@ -124,6 +124,7 @@ public class ConsultationServices {
     }
 
 
+    //get patient wise
 
     @Transactional(readOnly = true)
     public List<ConsultationResponseDTO> getConsultationsByPatientId(Long patientId) {
@@ -132,8 +133,22 @@ public class ConsultationServices {
                 .stream().map(consultationMapper::toDTO).toList();
     }
 
+    //get doctor wise
+
+    @Transactional(readOnly = true)
     public List<ConsultationResponseDTO>getConsultationsByDoctorId(Long doctorId){
         return consultationRepository.findByAppointment_Doctor_IdOrderByConsultationDateDescIdDesc(doctorId)
                 .stream().map(consultationMapper::toDTO).toList();
     }
+
+
+    //get clinic wise
+
+    @Transactional(readOnly = true)
+    public List<ConsultationResponseDTO>getConsultationsByClinicId(Long clinicId){
+        return consultationRepository.findByAppointment_Clinics_IdOrderByConsultationDateDescIdDesc(clinicId)
+                .stream().map(consultationMapper::toDTO).toList();
+    }
+
+
 }
