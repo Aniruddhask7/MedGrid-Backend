@@ -126,12 +126,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }
 
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> handleIllegalArgumentException(IllegalArgumentException ex) {
+    @ExceptionHandler(java.lang.IllegalArgumentException.class)
+    public ResponseEntity<String> handleIllegalArgumentException(java.lang.IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
-
 
     @ExceptionHandler(ConsultationAlreadyExistsException.class)
     public ResponseEntity<Map<String, Object>> handleConsultationAlreadyExists(ConsultationAlreadyExistsException ex) {

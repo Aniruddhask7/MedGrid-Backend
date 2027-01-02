@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -167,6 +168,20 @@ public class ConsultationServices {
 
         return consultationRepository.findAllByOrderByConsultationDateDescIdDesc(pageable).map(consultationMapper::toDTO);
     }
+
+
+    //date filtering
+    @Transactional(readOnly = true)
+    public List<ConsultationResponseDTO> getConsultationsByDateRange(LocalDate startDate, LocalDate endDate) {
+
+        if (startDate.isAfter(endDate)) {
+            throw new java.lang.IllegalArgumentException("Start date cannot be after end date");
+        }
+
+        return consultationRepository.findByConsultationDateBetweenOrderByConsultationDateDescIdDesc(startDate, endDate)
+                .stream().map(consultationMapper::toDTO).toList();
+    }
+
 
 
 }
