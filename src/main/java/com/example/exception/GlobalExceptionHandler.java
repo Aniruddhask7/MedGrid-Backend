@@ -126,6 +126,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }
 
+
+    @ExceptionHandler(MedicalRecordNotFoundException.class)
+    public ResponseEntity<String>handlerMedicalRecordNotFoundException(MedicalRecordNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
+    }
+
+
+
     @ExceptionHandler(java.lang.IllegalArgumentException.class)
     public ResponseEntity<String> handleIllegalArgumentException(java.lang.IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
