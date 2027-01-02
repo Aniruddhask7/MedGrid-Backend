@@ -1,8 +1,6 @@
-
 package com.example.dto;
 
 import com.example.entity.Appointment;
-import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -16,7 +14,6 @@ import java.time.LocalTime;
 public class AppointmentUpdateRequestDTO {
 
     @NotNull(message = "Appointment date is required")
-    @FutureOrPresent(message = "Appointment date cannot be in the past")
     private LocalDate appointmentDate;
 
     @NotNull(message = "Appointment time is required")

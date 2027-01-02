@@ -35,7 +35,6 @@ public class Appointment {
 
     @NotNull(message = "Appointment date is required")
     @Column(name = "appointment_date", nullable = false)
-    @FutureOrPresent(message = "Appointment date cannot be in the past")
     private LocalDate appointmentDate;
 
     @NotNull(message = "Appointment time is required")

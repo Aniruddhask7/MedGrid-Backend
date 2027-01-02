@@ -11,8 +11,7 @@ public class ConsultationMapper {
     public ConsultationResponseDTO toDTO(
             Consultation consultation) {
 
-        ConsultationResponseDTO dto =
-                new ConsultationResponseDTO();
+        ConsultationResponseDTO dto = new ConsultationResponseDTO();
 
         dto.setId(consultation.getId());
         dto.setDiagnosis(consultation.getDiagnosis());
